@@ -202,7 +202,7 @@
                 <button type="button" onclick="openCalendarModal()" class="rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500 p-4 flex flex-col items-center gap-1.5 transition"><span class="text-4xl">📅</span><span class="text-sm font-black uppercase text-white">Planning</span><span id="calendar-chip-label" class="text-[11px] text-orange-400 font-bold">Choisir un jour</span></button>
                 <button type="button" onclick="showRecommendedWork()" class="rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500 p-4 flex flex-col items-center gap-1.5 transition"><span class="text-4xl">🔎</span><span class="text-sm font-black uppercase text-white">Travaux préconisés</span><span class="text-[11px] text-amber-400 font-bold">Choisir un client</span></button>
             </div>
-            <button type="button" onclick="toggleDashboardActions(true)" class="w-full rounded-2xl bg-orange-500 hover:bg-orange-400 text-white font-black py-4 shadow-lg shadow-orange-950/40">＋ Ouvrir les actions rapides</button>
+            <button type="button" onclick="toggleDashboardActions(true)" class="w-full rounded-2xl bg-orange-500 hover:bg-orange-400 text-white font-black py-4 shadow-lg shadow-orange-950/40">⚡ Actions</button>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2"><div><h3 class="text-sm font-black uppercase text-white">⇅ Échange de données</h3><p class="text-[11px] text-slate-400">Sans serveur, les données restent sur cet appareil : exporte / importe un fichier pour les partager avec l'agence.</p></div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="exportAppData()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-black text-white">⬇ Exporter</button><button type="button" onclick="document.getElementById('exchange-file').click()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-black text-white">⬆ Importer</button></div></div>
         </section>
 
@@ -271,6 +271,10 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2"><label class="text-xs font-bold uppercase text-slate-400">Départ vers le lieu</label><button type="button" onclick="stampInterventionTime('depart')" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-black">🚚 Partir</button></div>
+                        <input type="text" id="rep-depart-time" readonly placeholder="Non parti" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white">
+                    </div>
+                    <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2"><label class="text-xs font-bold uppercase text-slate-400">Début intervention</label><button type="button" onclick="stampInterventionTime('start')" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">▶ Démarrer</button></div>
                         <input type="text" id="rep-start-time" readonly placeholder="Non démarrée" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white">
                     </div>
@@ -278,6 +282,11 @@
                         <div class="flex items-center justify-between gap-2"><label class="text-xs font-bold uppercase text-slate-400">Fin intervention</label><button type="button" onclick="stampInterventionTime('end')" class="px-3 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black">■ Terminer</button></div>
                         <input type="text" id="rep-end-time" readonly placeholder="Non terminée" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white">
                     </div>
+                    <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2"><label class="text-xs font-bold uppercase text-slate-400">Retour CDS / Dépôt</label><button type="button" onclick="stampInterventionTime('return')" class="px-3 py-2 rounded-lg bg-slate-600 hover:bg-slate-500 text-white text-xs font-black">🏁 Retour</button></div>
+                        <input type="text" id="rep-return-time" readonly placeholder="Non rentré" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white">
+                    </div>
+                    <input type="hidden" id="rep-delays" value="">
                 </div>
 
                 <div>
@@ -569,6 +578,7 @@
             <button type="button" id="btn-prev-step" onclick="prevStep()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold text-sm border border-slate-700 disabled:opacity-40 transition">
                 ← Précédent
             </button>
+            <button type="button" onclick="toggleDashboardActions(true)" aria-label="Actions" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-orange-400 font-black text-sm border border-slate-700">⚡ Actions</button>
             <button type="button" id="btn-next-step" onclick="nextStep()" class="flex-1 py-3 px-5 rounded-xl bg-safety-500 hover:bg-safety-600 text-white font-black text-sm shadow-lg shadow-orange-500/20 transition">
                 Suivant →
             </button>
@@ -578,8 +588,8 @@
     <!-- MENU ACTIONS RAPIDES -->
     <div id="dashboard-action-overlay" onclick="toggleDashboardActions(false)" class="hidden fixed inset-0 z-40 bg-black/60"></div>
     <div id="dashboard-action-sheet" class="closed fixed bottom-0 inset-x-0 z-50 bg-slate-900 border-t border-slate-700 rounded-t-3xl p-5 pb-8 shadow-2xl">
-        <div class="w-12 h-1.5 rounded-full bg-slate-600 mx-auto mb-4"></div><div class="flex items-center justify-between mb-4"><h3 class="text-lg font-black text-white">Actions rapides</h3><button type="button" onclick="toggleDashboardActions(false)" class="text-slate-400 text-xl">✕</button></div>
-        <div class="space-y-3"><button type="button" onclick="startNewIntervention()" class="w-full text-left p-4 rounded-2xl bg-orange-500 text-white"><span class="text-2xl">🛠️</span><strong class="block mt-1">Créer un ordre d'intervention</strong><span class="text-xs text-orange-100">Ouvrir la saisie véhicule et pneumatiques</span></button><button type="button" onclick="showRecommendedWork();toggleDashboardActions(false)" class="w-full text-left p-4 rounded-2xl bg-slate-800 border border-slate-700 text-white"><span class="text-2xl">🔎</span><strong class="block mt-1">Vérifier si travaux préconisés</strong><span class="text-xs text-slate-400">Consulter les véhicules signalés dans la flotte</span></button><button type="button" onclick="openScheduleForm();toggleDashboardActions(false)" class="w-full text-left p-4 rounded-2xl bg-slate-800 border border-slate-700 text-white"><span class="text-2xl">📅</span><strong class="block mt-1">Ajouter une intervention au planning</strong></button></div>
+        <div class="w-12 h-1.5 rounded-full bg-slate-600 mx-auto mb-4"></div><div class="flex items-center justify-between mb-4"><h3 class="text-lg font-black text-white flex items-center gap-2"><span class="text-orange-400">⚡</span> Actions</h3><button type="button" onclick="toggleDashboardActions(false)" class="text-slate-400 text-xl">✕</button></div>
+        <div id="tech-actions-list" class="max-h-[70vh] overflow-y-auto -mx-2 px-2 divide-y divide-slate-800"></div>
     </div>
     <input type="file" id="exchange-file" accept=".json,application/json" class="hidden" onchange="importAppData(event)">
     <!-- ESPACE AGENCE (format ordinateur) -->
@@ -1131,12 +1141,73 @@
         }
         function resetFormForNewOrder() {
             wheelsData = {}; techAxleInfo = {}; swapMode = false; swapFirst = null; photosData = [];
-            ['rep-plate','rep-default-dim','rep-km','rep-location','rep-notes','rep-start-time','rep-end-time'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+            ['rep-plate','rep-default-dim','rep-km','rep-location','rep-notes','rep-start-time','rep-end-time','rep-depart-time','rep-return-time','rep-delays'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
             document.getElementById('rep-intervention-type').value='';
             document.getElementById('vehicle-todo-banner').classList.add('hidden');
             setNowDateTime(); setVehicleType('tracteur4x2',false); renderPhotoGallery(); scheduleDraftSave();
         }
+        // --- Menu Actions du technicien (liste numérotée) ---
+        const TECH_ACTIONS = [
+            { n: '0', label: 'Annoncer un retard au client', run: () => techAnnounceDelay(), done: () => document.getElementById('rep-delays').value },
+            { n: '1', label: 'Partir sur le lieu d’intervention', run: () => techDepart(), done: () => document.getElementById('rep-depart-time').value },
+            { n: '2', label: 'Débuter l’intervention', run: () => { stampInterventionTime('start'); techGo(2); }, done: () => document.getElementById('rep-start-time').value },
+            { n: '3a', label: 'Ajouter pneu déposé / démonté', run: () => techWheelHint('Touche la roue sur le schéma, puis renseigne la prestation et la destination du pneu.') },
+            { n: '3b', label: 'Ajouter pneu posé / monté', run: () => techWheelHint('Touche la roue sur le schéma, puis renseigne « Pneu monté ».') },
+            { n: '4', label: 'Finaliser l’intervention', run: () => { stampInterventionTime('end'); techGo(4); }, done: () => document.getElementById('rep-end-time').value },
+            { n: '5', label: 'Corriger l’immatriculation du véhicule', run: () => { techGo(1); setTimeout(() => { const el = document.getElementById('rep-plate'); el.scrollIntoView({ block: 'center' }); el.focus(); el.select(); }, 250); } },
+            { n: '6a', label: 'Modifier pneu déposé / démonté', run: () => techWheelHint('Touche la roue à modifier sur le schéma.') },
+            { n: '6b', label: 'Modifier pneu posé / monté', run: () => techWheelHint('Touche la roue à modifier sur le schéma.') },
+            { n: '7', label: 'Enregistrer heure de retour CDS / Dépôt', run: () => stampInterventionTime('return'), done: () => document.getElementById('rep-return-time').value },
+            { n: '8', label: 'Créer un ordre d’exécution', run: () => startNewIntervention() },
+            { n: '8c', label: 'Vérifier si travaux préconisés sur un véhicule', run: () => showRecommendedWork() },
+            { n: '9', label: 'Créer rapport de service', run: () => techGo(4) },
+            { n: '📅', label: 'Ajouter une intervention au planning', run: () => openScheduleForm() },
+            { n: '→', label: 'Afficher les détails', run: () => techGo(1), plain: true }
+        ];
+        function renderTechActions() {
+            const box = document.getElementById('tech-actions-list'); if (!box) return;
+            const chev = '<svg class="w-7 h-7 shrink-0 text-orange-500" viewBox="0 0 28 24" fill="currentColor"><path d="M2 3l9 9-9 9V3z"/><path d="M13 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>';
+            const arrow = '<svg class="w-7 h-7 shrink-0 text-orange-500" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12h15m-6-6l6 6-6 6"/></svg>';
+            box.innerHTML = TECH_ACTIONS.map((a, i) => {
+                const d = a.done ? a.done() : '';
+                const num = /^[0-9]/.test(a.n) ? `<b class="font-black">${a.n}</b> - ` : (a.n === '📅' ? '📅 ' : '');
+                return `<button type="button" onclick="runTechAction(${i})" class="w-full flex items-center gap-3 py-3.5 px-1 text-left hover:bg-slate-800/60 rounded-lg transition">${a.plain ? arrow : chev}<span class="flex-1 min-w-0 text-[15px] text-white truncate">${num}${escapeHtml(a.label)}</span>${d ? `<span class="shrink-0 text-[11px] font-black text-emerald-400">✓ ${escapeHtml(String(d).split(' ').pop())}</span>` : ''}</button>`;
+            }).join('');
+        }
+        function runTechAction(i) {
+            toggleDashboardActions(false);
+            const a = TECH_ACTIONS[i]; if (!a) return;
+            try { a.run(); } catch (e) { console.warn(e); showToast('Action impossible.', 'error'); }
+        }
+        function techGo(step) {
+            if (document.getElementById('workflow-footer').classList.contains('hidden')) enterWorkflow(step); else goToStep(step);
+        }
+        function techWheelHint(msg) {
+            techGo(2);
+            setTimeout(() => { const d = document.getElementById('step-2'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); showToast(msg, 'info'); }, 200);
+        }
+        function techDepart() {
+            stampInterventionTime('depart');
+            const loc = document.getElementById('rep-location').value.trim();
+            if (loc && confirm('Ouvrir l’itinéraire vers « ' + loc + ' » ?')) window.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(loc), '_blank');
+        }
+        function techAnnounceDelay() {
+            const min = prompt('Retard estimé (en minutes) ?', '30'); if (min === null) return;
+            const m = parseInt(min, 10); if (!m || m < 1) { showToast('Indique un nombre de minutes.', 'error'); return; }
+            const client = document.getElementById('rep-client').value.trim(), plate = document.getElementById('rep-plate').value.trim();
+            const who = techNameOf(accountData) + (accountData.agency ? ' (' + accountData.agency + ')' : '');
+            const msg = `Bonjour, ${who}. Suite à un imprévu, j'aurai environ ${m} min de retard pour l'intervention${plate ? ' sur le véhicule ' + plate.toUpperCase() : ''}. Merci de votre compréhension.`;
+            const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            const f = document.getElementById('rep-delays'); f.value = (f.value ? f.value + ' ; ' : '') + `${now} (+${m} min)`; scheduleDraftSave();
+            const norm = x => String(x || '').trim().toUpperCase();
+            const c = (contactsDir || []).find(x => !x.deleted && x.cat === 'client' && x.tel && norm(x.societe) === norm(client));
+            if (c) { location.href = 'sms:' + String(c.tel).replace(/[^0-9+]/g, '') + '?body=' + encodeURIComponent(msg); return; }
+            if (navigator.share) { navigator.share({ text: msg }).catch(() => {}); return; }
+            (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(() => showToast('Message copié : colle-le dans un SMS au client.', 'success'), () => prompt('Message à envoyer au client :', msg));
+        }
+
         function toggleDashboardActions(open) {
+            if (open) renderTechActions();
             const sheet=document.getElementById('dashboard-action-sheet'), overlay=document.getElementById('dashboard-action-overlay');
             overlay.classList.toggle('hidden',!open); sheet.classList.toggle('closed',!open);
         }
@@ -2683,12 +2754,12 @@
         function stampInterventionTime(which) {
             const now = new Date();
             const value = now.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-            const id = which === 'start' ? 'rep-start-time' : 'rep-end-time';
+            const id = { start: 'rep-start-time', end: 'rep-end-time', depart: 'rep-depart-time', return: 'rep-return-time' }[which];
             document.getElementById(id).value = value;
             if (which === 'start') document.getElementById('rep-end-time').value = '';
             scheduleDraftSave();
             if (currentStep === 4) renderReportPreview();
-            showToast(which === 'start' ? 'Début d’intervention enregistré.' : 'Fin d’intervention enregistrée.', 'success');
+            showToast({ start: 'Début d’intervention enregistré.', end: 'Fin d’intervention enregistrée.', depart: 'Départ enregistré.', return: 'Heure de retour enregistrée.' }[which], 'success');
         }
 
         // --- MODE TERRAIN : ÉTAT RÉSEAU ET SAUVEGARDE LOCALE ---
@@ -3854,6 +3925,9 @@
                 plate: (document.getElementById('rep-plate').value.trim() || 'NON RENSEIGNÉE').toUpperCase(),
                 startTime: document.getElementById('rep-start-time').value,
                 endTime: document.getElementById('rep-end-time').value,
+                departTime: document.getElementById('rep-depart-time').value,
+                returnTime: document.getElementById('rep-return-time').value,
+                delays: document.getElementById('rep-delays').value,
                 km: document.getElementById('rep-km').value.trim(),
                 interventionType: document.getElementById('rep-intervention-type').value,
                 location: document.getElementById('rep-location').value.trim(),
@@ -3951,7 +4025,7 @@
                     <div class="info-item"><span>Client / compte</span><b>${esc(r.client)}</b></div><div class="info-item"><span>Immatriculation</span><b>${esc(r.plate)}</b></div>
                     <div class="info-item"><span>Type</span><b>${esc(r.interventionType || '-')}</b></div><div class="info-item"><span>Kilométrage</span><b>${esc(r.km ? r.km+' km' : '-')}</b></div>
                     <div class="info-item"><span>Lieu / adresse / OT</span><b>${esc(r.location || '-')}</b></div><div class="info-item"><span>Début intervention</span><b>${esc(r.startTime || '-')}</b></div>
-                    <div class="info-item"><span>Fin intervention</span><b>${esc(r.endTime || '-')}</b></div><div class="info-item"><span>Contact agence</span><b>${esc(r.agencyContact || '-')}</b></div>
+                    <div class="info-item"><span>Fin intervention</span><b>${esc(r.endTime || '-')}</b></div>${r.departTime ? `<div class="info-item"><span>Départ vers le lieu</span><b>${esc(r.departTime)}</b></div>` : ''}${r.returnTime ? `<div class="info-item"><span>Retour CDS / Dépôt</span><b>${esc(r.returnTime)}</b></div>` : ''}${r.delays ? `<div class="info-item"><span>Retard annoncé</span><b>${esc(r.delays)}</b></div>` : ''}<div class="info-item"><span>Contact agence</span><b>${esc(r.agencyContact || '-')}</b></div>
                     <div class="info-item"><span>Téléphone agence</span><b>${esc(r.agencyPhone || '-')}</b></div><div class="info-item"><span>Email</span><b>${esc(r.techEmail || '-')}</b></div>
                     <div class="info-item"><span>Technicien</span><b>${esc(r.techFull)}</b></div><div class="info-item"><span>Agence</span><b>${esc(r.agency || '-')}</b></div>
                 </div>
@@ -3977,7 +4051,7 @@
             const r = collectReportState();
             const lines = [
                 `RAPPORT PNEUFIELD PL - ${r.client}`,
-                `Date : ${r.dateStr} | Début : ${r.startTime || '-'} | Fin : ${r.endTime || '-'} | Tech : ${r.techFull}${r.agency ? ' (' + r.agency + ')' : ''}`,
+                `Date : ${r.dateStr} |${r.departTime ? ` Départ : ${r.departTime} |` : ''} Début : ${r.startTime || '-'} | Fin : ${r.endTime || '-'} |${r.returnTime ? ` Retour : ${r.returnTime} |` : ''} Tech : ${r.techFull}${r.agency ? ' (' + r.agency + ')' : ''}`,
                 `Contact agence : ${r.agencyContact || '-'} | Téléphone : ${r.agencyPhone || '-'} | Email : ${r.techEmail || '-'}`, 
                 `Véhicule : ${r.plate} (${r.vehicleTypeLabel})${r.km ? ' - ' + r.km + ' km' : ''}`,
                 `Type d'intervention : ${r.interventionType || '-'}`,
