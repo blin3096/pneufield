@@ -3644,7 +3644,7 @@
         const TW_DESTINATIONS = ['Déchet', 'Remis sur le véhicule', 'Rechapage', 'Autre', 'Stock client / Gardé par chauffeur', 'Blanche', 'Examen', 'Garantie', 'Stock client avec travaux à réaliser'];
         let tw = null;
         function twPositions() {
-            return getWheelPositionOptions(null).concat([{ key: `C${currentVehicleType}_SPARE`, label: 'SECOURS' }]);
+            const l = getWheelPositionOptions(null); return l.some(o => /SECOURS/i.test(o.label)) ? l : l.concat([{ key: `C${currentVehicleType}_SPARE`, label: 'SECOURS' }]);
         }
         function wheelSheetSummary(w) {
             if (!w) return '<p class="text-sm text-slate-400">Rien de saisi sur cette roue.</p>';
@@ -3678,7 +3678,8 @@
             techGo(2);
             if (posKey) edit = !!(wheelsData[posKey] && wheelsData[posKey][kind === 'removed' ? 'removedTire' : 'mountedTire']);
             tw = { kind, edit: !!edit, step: 1, pos: '', services: [], perm: '', comment: '', t: { condition: 'NEUF' } };
-            if (posKey) twLoadPos(posKey);
+            if (kind === 'removed' && !edit) Object.assign(tw, { multi: true, phase: 'pos', sel: posKey ? [posKey] : [], idx: 0, per: {} }); // 3a : roue(s) → prestations → destination
+            else if (posKey) twLoadPos(posKey);
             else if (edit) {
                 const first = twPositions().find(o => wheelsData[o.key] && wheelsData[o.key][kind === 'removed' ? 'removedTire' : 'mountedTire']);
                 if (first) twLoadPos(first.key);
@@ -3723,6 +3724,7 @@
         }
         function renderTireWizard() {
             if (!tw) return;
+            if (tw.multi) return twRenderMulti();
             const c = document.getElementById('tw-content'), rem = tw.kind === 'removed', t = tw.t;
             const posOpts = cur => '<option value="">--Aucun--</option>' + twPositions().map(o => `<option value="${o.key}" ${o.key === cur ? 'selected' : ''}>${o.label}${wheelsData[o.key] && wheelsData[o.key][rem ? 'removedTire' : 'mountedTire'] ? ' ✓' : ''}</option>`).join('');
             const posSel = id => `<select id="${id}" onchange="twPosChange(this)" class="w-full bg-slate-900 border-b-2 border-slate-600 focus:border-orange-500 rounded-t-xl px-3.5 py-3 text-base font-bold text-white outline-none">${posOpts(tw.pos)}</select>`;
@@ -3752,8 +3754,90 @@
             document.getElementById('tw-prev').classList.toggle('invisible', tw.step === 1);
             document.getElementById('tw-next').textContent = tw.step === 1 ? 'Suivant ›' : '✓ Enregistrer';
         }
-        function tireWizardPrev() { twCollect(); tw.step = 1; renderTireWizard(); document.getElementById('tw-body').scrollTop = 0; }
+        // ---- 3a : pneu(s) déposé(s) — 1) position(s) sur le schéma, 2) prestations par roue, 3) destination
+        function twPosLabel(key) { return (twPositions().find(o => o.key === key) || {}).label || key; }
+        function twPick(key) {
+            const i = tw.sel.indexOf(key); if (i >= 0) tw.sel.splice(i, 1); else tw.sel.push(key);
+            const order = twPositions().map(o => o.key); tw.sel.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+            renderTireWizard();
+        }
+        function twMultiLoad() {
+            const key = tw.sel[tw.idx], rec = (wheelsData[key] || {}).removedTire || {}, p = tw.per[key] || { services: [], perm: '', comment: rec.comment || '', reason: rec.reason || '', destination: rec.destination || '' };
+            tw.services = p.services.slice(); tw.perm = p.perm; tw.comment = p.comment; tw.t = { reason: p.reason, destination: p.destination };
+        }
+        function twMultiStore() { tw.per[tw.sel[tw.idx]] = { services: tw.services.slice(), perm: tw.perm || '', comment: tw.comment || '', reason: tw.t.reason || '', destination: tw.t.destination || '' }; }
+        function twRenderMulti() {
+            const c = document.getElementById('tw-content'), total = tw.sel.length, sw = on => `<span class="relative inline-block w-12 h-7 rounded-full transition ${on ? 'bg-orange-500' : 'bg-slate-700'}"><span class="absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all" style="left:${on ? '1.5rem' : '0.25rem'}"></span></span>`;
+            const next = document.getElementById('tw-next'), prev = document.getElementById('tw-prev');
+            if (tw.phase === 'pos') {
+                document.getElementById('tw-step-label').textContent = 'Étape 1 · Position(s) de la roue';
+                c.innerHTML = `<p class="text-sm text-slate-300">Choisis la ou les roues déposées <span class="text-slate-500">(plusieurs possibles)</span>.</p>
+                    <div class="grid grid-cols-3 gap-2">${twPositions().map(o => { const w = wheelsData[o.key], on = tw.sel.includes(o.key), info = w && (w.brand || w.depthMm) ? [w.brand, w.depthMm ? w.depthMm + ' mm' : ''].filter(Boolean).join(' · ') : 'pneu non saisi';
+                        return `<button type="button" role="checkbox" aria-checked="${on}" data-pos="${escapeHtml(o.label)}" onclick="twPick('${o.key}')" class="relative p-3 rounded-xl border-2 text-left transition ${on ? 'border-orange-500 bg-orange-500/15' : 'border-slate-700 bg-slate-900'}"><span class="absolute top-2 right-2 w-5 h-5 rounded-md border-2 flex items-center justify-center text-xs font-black ${on ? 'border-orange-500 bg-orange-500 text-white' : 'border-slate-500'}">${on ? '✓' : ''}</span><b class="block ${o.label.length > 4 ? 'text-sm pt-1' : 'text-lg'} font-black text-white pr-6">${escapeHtml(o.label)}</b><span class="block text-[10px] text-slate-400 truncate">${escapeHtml(info)}</span>${w && w.removedTire ? '<span class="block text-[10px] font-bold text-orange-300">déjà déposé</span>' : ''}</button>`; }).join('')}</div>
+                    <p class="text-sm font-bold text-white">${total ? `${total} roue${total > 1 ? 's' : ''} : <span class="text-orange-400">${tw.sel.map(twPosLabel).join(', ')}</span>` : '<span class="text-slate-500">Aucune roue choisie</span>'}</p>`;
+                prev.classList.add('invisible'); next.textContent = 'Suivant ›'; return;
+            }
+            const key = tw.sel[tw.idx], label = twPosLabel(key), w = wheelsData[key] || {}, last = tw.idx === total - 1;
+            const head = `<div class="rounded-xl bg-slate-900 border border-slate-800 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xl font-black text-white">Roue <span class="text-orange-400">${escapeHtml(label)}</span></b>${total > 1 ? `<span class="text-xs font-bold text-slate-400">${tw.idx + 1} / ${total}</span>` : ''}</div>
+                <p class="text-sm mt-1 ${w.brand ? 'text-slate-300' : 'text-amber-300'}">${w.brand ? escapeHtml([w.dim, w.brand, w.profile, w.depthMm ? w.depthMm + ' mm' : '', w.serial].filter(Boolean).join(' · ')) : 'Infos du pneu non saisies : tu pourras les remplir en touchant la roue sur le schéma.'}</p></div>`;
+            if (tw.phase === 'serv') {
+                document.getElementById('tw-step-label').textContent = `Étape 2 · ${label} · Prestations réalisées`;
+                const perm = tw.services.includes('Permutation');
+                c.innerHTML = head + `<div class="rounded-xl bg-slate-900 border border-slate-800 divide-y divide-slate-800">${TW_SERVICES.map(([l, v]) => `<button type="button" role="switch" aria-checked="${tw.services.includes(v)}" onclick="twToggle(${escapeHtml(JSON.stringify(v))})" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"><span class="text-base text-white">${escapeHtml(l)}</span>${sw(tw.services.includes(v))}</button>`).join('')}</div>` +
+                    (perm ? twField('Position d’arrivée du pneu (permutation)', `<select id="tw-perm" class="w-full bg-slate-900 border-b-2 border-orange-500/60 rounded-t-xl px-3.5 py-3 text-base font-bold text-white outline-none"><option value="">--Choisir--</option>${getWheelPositionOptions(null).filter(o => o.label !== label).map(o => `<option ${o.label === tw.perm ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`, true) : '') +
+                    twField('Commentaires', `<textarea id="tw-comment" rows="2" class="w-full bg-slate-900 border-b-2 border-slate-600 focus:border-orange-500 rounded-t-xl px-3.5 py-3 text-base text-white outline-none">${escapeHtml(tw.comment)}</textarea>`);
+                next.textContent = 'Suivant ›';
+            } else {
+                document.getElementById('tw-step-label').textContent = `Étape 3 · ${label} · Destination`;
+                const rest = total - tw.idx - 1;
+                c.innerHTML = head + twField('Destination du pneu', twRadios('dest', TW_DESTINATIONS.map(x => [x, x]), tw.t.destination, 'destination'), true) +
+                    twField('Raison de dépose <span class="text-slate-500 font-normal">(facultatif)</span>', `<select id="tw-reason" class="w-full bg-slate-900 border-b-2 border-slate-600 focus:border-orange-500 rounded-t-xl px-3.5 py-3 text-base font-bold text-white outline-none"><option value="">--Aucune--</option>${TW_REASONS.map(x => `<option ${x === tw.t.reason ? 'selected' : ''}>${x}</option>`).join('')}</select>`) +
+                    (rest ? `<label class="flex items-center gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800 text-sm font-bold text-white"><input type="checkbox" id="tw-same" ${tw.same ? 'checked' : ''} onchange="tw.same=this.checked;twRenderMulti()" class="w-5 h-5 accent-orange-500"> Mêmes prestations et destination pour ${rest > 1 ? 'les ' + rest + ' roues restantes' : 'la roue restante'} (${tw.sel.slice(tw.idx + 1).map(twPosLabel).join(', ')})</label>` : '');
+                next.textContent = last || tw.same ? '✓ Enregistrer' : 'Roue suivante ›';
+            }
+            prev.classList.remove('invisible');
+        }
+        function twMultiNext() {
+            if (tw.phase === 'pos') {
+                if (!tw.sel.length) { showToast('Choisis au moins une roue.', 'error'); return; }
+                tw.idx = 0; tw.phase = 'serv'; tw.step = 1; twMultiLoad();
+            } else if (tw.phase === 'serv') {
+                twCollect();
+                if (tw.services.includes('Permutation') && !tw.perm) { showToast('Choisis la position d’arrivée du pneu.', 'error'); return; }
+                tw.phase = 'dest'; tw.step = 2;
+            } else {
+                twCollect();
+                if (!tw.t.destination) { showToast('Choisis la destination du pneu.', 'error'); return; }
+                twMultiStore();
+                if (tw.same) tw.sel.slice(tw.idx + 1).forEach(k => { const p = tw.per[tw.sel[tw.idx]]; tw.per[k] = Object.assign({}, p, { services: p.services.slice(), perm: twPosLabel(k) === p.perm ? '' : p.perm }); });
+                if (tw.same || tw.idx === tw.sel.length - 1) return twMultiSave();
+                tw.idx++; tw.phase = 'serv'; tw.step = 1; twMultiLoad();
+            }
+            renderTireWizard(); document.getElementById('tw-body').scrollTop = 0;
+        }
+        function twMultiPrev() {
+            if (tw.phase === 'dest') { twCollect(); twMultiStore(); tw.phase = 'serv'; tw.step = 1; }
+            else if (tw.phase === 'serv') { twCollect(); twMultiStore(); if (tw.idx > 0) { tw.idx--; tw.phase = 'dest'; tw.step = 2; twMultiLoad(); } else tw.phase = 'pos'; }
+            renderTireWizard(); document.getElementById('tw-body').scrollTop = 0;
+        }
+        function twMultiSave() {
+            const at = new Date().toISOString(), done = [];
+            tw.sel.forEach(key => {
+                const p = tw.per[key]; if (!p) return;
+                const label = twPosLabel(key), prev = wheelsData[key] || {};
+                const rec = { dim: prev.dim || '', brand: prev.brand || '', profile: prev.profile || '', serial: prev.serial || '', condition: prev.condition || '', depthMm: prev.depthMm || '', reason: p.reason, destination: p.destination, comment: p.comment, at };
+                const w = Object.assign({ condition: 'NEUF', pressure: '' }, prev, { pos: label, key, label: 'Roue ' + label, services: [...new Set([...(Array.isArray(prev.services) ? prev.services : []), ...p.services])] });
+                if (p.services.includes('Permutation')) w.permutationDestination = p.perm;
+                w.removedTire = rec; w.destination = p.destination;
+                if (rec.brand) learnTire(rec.brand, rec.profile);
+                wheelsData[key] = w; done.push(label);
+            });
+            closeTireWizard(); renderAxleDiagram(); saveDraftNow();
+            showToast((done.length > 1 ? 'Pneus déposés enregistrés : ' : 'Pneu déposé enregistré : ') + done.join(', ') + '.', 'success');
+        }
+        function tireWizardPrev() { if (tw.multi) return twMultiPrev(); twCollect(); tw.step = 1; renderTireWizard(); document.getElementById('tw-body').scrollTop = 0; }
         function tireWizardNext() {
+            if (tw.multi) return twMultiNext();
             twCollect();
             if (tw.step === 1) {
                 if (tw.edit && !tw.pos) { showToast('Choisis la position.', 'error'); return; }
