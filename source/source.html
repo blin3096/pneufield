@@ -2399,11 +2399,11 @@
         let atcWheelLabel='',wheelModalMode='tech';
         function setWheelModalMode(mode,general){
             wheelModalMode=mode;const atc=mode==='atc',q=id=>document.getElementById(id);
-            q('w-services-block').classList.toggle('hidden',atc);q('w-destination-block').classList.toggle('hidden',atc);q('w-mounted-block').classList.toggle('hidden',atc);
+            q('w-services-block').classList.add('hidden');q('w-destination-block').classList.add('hidden');q('w-mounted-block').classList.add('hidden'); // côté technicien : prestations via ⚡ Actions (pneu déposé / posé)
             q('w-atc-block').classList.toggle('hidden',!atc);
             document.querySelectorAll('#wheel-modal .tire-field').forEach(e=>e.classList.toggle('hidden',atc&&!!general));
             q('w-copy-block').classList.toggle('hidden',atc&&!!general);
-            q('w-modal-kicker').textContent=atc?'Tour ATC • travaux à prévoir':'Intervention pneumatique';
+            q('w-modal-kicker').textContent=atc?'Tour ATC • travaux à prévoir':'Infos du pneu • prestations via ⚡ Actions';
         }
         function atcOpenVehicle(plate){atcState.plate=plate;atcGo('vehicle');}
         function atcLastWheel(exclude){const l=atcWheelEntries(atcCurrent()).filter(e=>e.label!==exclude&&e.label!=='VÉHICULE'&&(e.brand||e.profile||e.dim));return l.length?l[l.length-1]:null;}
@@ -3487,7 +3487,7 @@
             note.innerHTML = legend + (notes.length ? `<div class="rounded-lg bg-red-500/10 border border-red-500/40 p-2 text-red-300 font-bold space-y-0.5 mt-1">${notes.map(n => '🔴 ' + escapeHtml(n)).join('<br>')}</div>` : '');
         }
         function techDiagList() { return Object.values(wheelsData).filter(e => e && e.pos).map(e => ({ label: e.pos, e })); }
-        function techWheelTap(id, label) { openWheelSheet(id, label); }
+        function techWheelTap(id, label) { openWheelModal(id, label); } // toucher la roue = infos du pneu ; les prestations passent par ⚡ Actions
         const TW_BASE_OPS = ['Démontage', 'Dépose', 'Montage', 'Pose', 'Permutation'];
         function wheelWorkState(e) {
             if (!e) return null;
@@ -3556,7 +3556,7 @@
             box.innerHTML = svg + '</svg>';
             diagBar(box, 'tech', techDiag.notes);
             const dn = document.getElementById('diag-note-tech');
-            if (dn) dn.insertAdjacentHTML('afterbegin', '<p class="text-slate-300"><b class="text-emerald-400">↑ contour vert</b> : pneu posé • <b class="text-red-400">↓ roue rouge en pointillés</b> : pneu déposé (rien de reposé) • <b class="text-orange-400">pastille orange</b> : nombre d’autres prestations (équilibrage, réparation…) • <b class="text-orange-300">flèche</b> : permutation. Touche une roue pour la compléter.</p>');
+            if (dn) dn.insertAdjacentHTML('afterbegin', '<p class="text-slate-300"><b class="text-emerald-400">↑ contour vert</b> : pneu posé • <b class="text-red-400">↓ roue rouge en pointillés</b> : pneu déposé (rien de reposé) • <b class="text-orange-400">pastille orange</b> : nombre d’autres prestations (équilibrage, réparation…) • <b class="text-orange-300">flèche</b> : permutation. Touche une roue pour saisir les infos du pneu ; pour une prestation (dépose, pose, équilibrage…) passe par ⚡ Actions.</p>');
             renderWheelsSummary();
         }
 
@@ -3577,7 +3577,7 @@
             listEl.innerHTML = keys.map(pos => {
                 const w = wheelsData[pos];
                 return `
-                    <div onclick="openWheelSheet('${pos}', '${w.pos || pos}')" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/60 cursor-pointer flex items-center justify-between gap-2">
+                    <div onclick="openWheelModal('${pos}', '${w.pos || pos}')" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/60 cursor-pointer flex items-center justify-between gap-2">
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black text-xs">${w.pos}</span>
@@ -3795,6 +3795,7 @@
                 if (!prev.dim && !prev.mountedTire) Object.assign(w, { dim: t.dim, brand: t.brand, profile: t.profile, serial: t.serial || '', condition: t.condition, depthMm: t.depthMm });
             } else {
                 w.mountedTire = rec; w.mountedSource = rec.source;
+                if ((t.serial || '') !== (prev.serial || '')) w.pressure = ''; // autre pneu : l'ancienne pression ne vaut plus
                 Object.assign(w, { dim: t.dim, brand: t.brand, profile: t.profile, serial: t.serial || '', condition: t.condition, depthMm: t.depthMm || '' }); // le pneu posé est celui qui reste sur le véhicule
             }
             wheelsData[tw.pos] = w;
@@ -3891,9 +3892,10 @@
             const depthMm = document.getElementById('w-depth-mm').value.trim();
             const destination = document.getElementById('w-destination').value;
             const mountedSource = document.getElementById('w-mounted-source').value;
-            const services = Array.from(document.querySelectorAll('.wheel-service:checked')).map(cb => cb.value);
-            const permutationDestination = document.getElementById('w-permutation-destination').value;
-            if (services.includes('Permutation') && !permutationDestination) {
+            const prevW0 = wheelsData[activeWheelPos] || {};
+            const services = prevW0.services || []; // prestations : gérées par ⚡ Actions, pas par ce formulaire
+            const permutationDestination = prevW0.permutationDestination || '';
+            if (false) {
                 showToast('Choisissez la position d’arrivée du pneu après permutation.', 'error');
                 return;
             }
@@ -3918,8 +3920,8 @@
                 pressure,
                 depthMm,
                 services,
-                destination,
-                mountedSource,
+                destination: prevW0.destination || '',
+                mountedSource: prevW0.mountedSource || '',
                 permutationDestination
             };
 
