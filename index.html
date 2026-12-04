@@ -1172,17 +1172,19 @@
             { n: '6a', label: 'Modifier pneu déposé / démonté', run: () => openTireWizard('removed', true) },
             { n: '6b', label: 'Modifier pneu posé / monté', run: () => openTireWizard('mounted', true) },
             { n: '7', label: 'Enregistrer heure de retour CDS / Dépôt', run: () => stampInterventionTime('return'), done: () => document.getElementById('rep-return-time').value },
-            { n: '8', label: 'Créer un ordre d’exécution', run: () => startNewIntervention() },
-            { n: '8c', label: 'Vérifier si travaux préconisés sur un véhicule', run: () => showRecommendedWork() },
+            { n: '8', label: 'Créer un ordre d’exécution', run: () => startNewIntervention(), home: true },
+            { n: '8c', label: 'Vérifier si travaux préconisés sur un véhicule', run: () => showRecommendedWork(), home: true },
             { n: '9', label: 'Créer rapport de service', run: () => techGo(4) },
-            { n: '📅', label: 'Ajouter une intervention au planning', run: () => openScheduleForm() },
             { n: '→', label: 'Afficher les détails', run: () => techGo(1), plain: true }
         ];
         function renderTechActions() {
             const box = document.getElementById('tech-actions-list'); if (!box) return;
             const chev = '<svg class="w-7 h-7 shrink-0 text-orange-500" viewBox="0 0 28 24" fill="currentColor"><path d="M2 3l9 9-9 9V3z"/><path d="M13 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>';
             const arrow = '<svg class="w-7 h-7 shrink-0 text-orange-500" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12h15m-6-6l6 6-6 6"/></svg>';
+            // Accueil : seulement 8 et 8c ; dans un ordre d'intervention : toutes les autres actions.
+            const inOrder = !document.getElementById('workflow-footer').classList.contains('hidden');
             box.innerHTML = TECH_ACTIONS.map((a, i) => {
+                if (!!a.home === inOrder) return '';
                 const d = a.done ? a.done() : '';
                 const num = /^[0-9]/.test(a.n) ? `<b class="font-black">${a.n}</b> - ` : (a.n === '📅' ? '📅 ' : '');
                 return `<button type="button" onclick="runTechAction(${i})" class="w-full flex items-center gap-3 py-3.5 px-1 text-left hover:bg-slate-800/60 rounded-lg transition">${a.plain ? arrow : chev}<span class="flex-1 min-w-0 text-[15px] text-white truncate">${num}${escapeHtml(a.label)}</span>${d ? `<span class="shrink-0 text-[11px] font-black text-emerald-400">✓ ${escapeHtml(String(d).split(' ').pop())}</span>` : ''}</button>`;
