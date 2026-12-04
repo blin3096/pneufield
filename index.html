@@ -4021,7 +4021,18 @@
             showToast('Nouveau rapport réinitialisé', 'info');
         }
     </script>
-<script>window.PNEUFIELD_FIREBASE={"apiKey":"AIzaSyC39l4bXxw9rT_v4gjb8wSOV4f3TUgdmZ4","authDomain":"pneufield-cc0d3.firebaseapp.com","projectId":"pneufield-cc0d3","storageBucket":"pneufield-cc0d3.firebasestorage.app","messagingSenderId":"178566811423","appId":"1:178566811423:web:9f900ab8fdadb73e7fea2a"};</script><script src="vendor/sync.js"></script><script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))}
+<script>window.PNEUFIELD_FIREBASE={"apiKey":"AIzaSyC39l4bXxw9rT_v4gjb8wSOV4f3TUgdmZ4","authDomain":"pneufield-cc0d3.firebaseapp.com","projectId":"pneufield-cc0d3","storageBucket":"pneufield-cc0d3.firebasestorage.app","messagingSenderId":"178566811423","appId":"1:178566811423:web:9f900ab8fdadb73e7fea2a"};</script><script src="vendor/sync.js"></script><script>if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ const hadCtl=!!navigator.serviceWorker.controller;let pendingReload=false;
+ const safe=()=>{const wf=document.getElementById('workflow-footer');if(wf&&!wf.classList.contains('hidden'))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;for(const e of document.querySelectorAll('.fixed.inset-0,[id$="-modal"]'))if(!e.classList.contains('hidden')&&e.offsetParent!==null)return false;return true;};
+ const go=()=>{if(safe()||document.visibilityState==='hidden')location.reload();else pendingReload=true;};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl)go();});
+ setInterval(()=>{if(pendingReload&&safe())location.reload();},5000);
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{
+  const check=()=>reg.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();else if(pendingReload)location.reload();});
+  setInterval(check,30*60*1000);
+ }));
+}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 (function(){let dp;const b=document.createElement('button');b.textContent='⬇ Installer l’application';
 b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;display:none;padding:10px 14px;border-radius:12px;border:0;background:#f97316;color:#fff;font:700 14px Inter,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)';
