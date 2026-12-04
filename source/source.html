@@ -3497,7 +3497,7 @@
         function drawWheelRect(x, y, w, h, id, label) {
             const e = wheelsData[id], ax = axleOfLabel(label), st = techAxleStore()[ax], ex = st ? numOf(st.pressure) : null;
             techPosMap[label] = { x: x + 10, y: y + 22 };
-            return wheelNode(x, y, label, e, { mode: diagMode, click: `techWheelTap('${id}','${label}')`, base: e ? ['#10b981', '#a7f3d0'] : ['#334155', '#94a3b8'], flags: (techDiag.flags[label] || []), expPressure: ex, perm: false, sel: false, tw: wheelWorkState(e) });
+            return wheelNode(x, y, label, e, { mode: diagMode, click: `techWheelTap('${id}','${label}')`, base: e ? ['#10b981', '#a7f3d0'] : ['#334155', '#94a3b8'], flags: (techDiag.flags[label] || []), expPressure: ex, perm: false, sel: false });
         }
         let techDiag = { flags: {}, notes: [] }, techPosMap = {};
         function permArrows(list, pos) {
@@ -3555,8 +3555,6 @@
             box.style.backgroundColor = '#0b1220'; box.style.borderColor = '#1e293b';
             box.innerHTML = svg + '</svg>';
             diagBar(box, 'tech', techDiag.notes);
-            const dn = document.getElementById('diag-note-tech');
-            if (dn) dn.insertAdjacentHTML('afterbegin', '<p class="text-slate-300"><b class="text-emerald-400">↑ contour vert</b> : pneu posé • <b class="text-red-400">↓ roue rouge en pointillés</b> : pneu déposé (rien de reposé) • <b class="text-orange-400">pastille orange</b> : nombre d’autres prestations (équilibrage, réparation…) • <b class="text-orange-300">flèche</b> : permutation. Touche une roue pour saisir les infos du pneu ; pour une prestation (dépose, pose, équilibrage…) passe par ⚡ Actions.</p>');
             renderWheelsSummary();
         }
 
@@ -3590,8 +3588,7 @@
                                 ${w.depthMm ? ` • ${w.depthMm} mm` : ''}
                                 ${w.services && w.services.length ? `<br>Prestations : <strong class="text-orange-300">${w.services.join(' • ')}</strong>` : ''}
                                 ${w.permutationDestination ? `<br>Arrivée permutation : <strong class="text-sky-300">${w.permutationDestination}</strong>` : ''}
-                                ${w.removedTire ? `<br><strong class="text-red-400">↓ Déposé :</strong> ${escapeHtml([w.removedTire.brand, w.removedTire.profile, w.removedTire.depthMm ? w.removedTire.depthMm + ' mm' : ''].filter(Boolean).join(' '))} → <strong class="text-slate-200">${escapeHtml(w.removedTire.destination || '-')}</strong>${w.removedTire.reason ? ' (' + escapeHtml(w.removedTire.reason) + ')' : ''}` : ''}
-                                ${w.mountedTire ? `<br><strong class="text-emerald-400">↑ Posé :</strong> ${escapeHtml([w.mountedTire.brand, w.mountedTire.profile].filter(Boolean).join(' '))} — <strong class="text-slate-200">${escapeHtml(w.mountedTire.source || '-')}</strong>` : (w.mountedSource ? `<br>Pneu monté : <strong class="text-emerald-400">${w.mountedSource}</strong>` : '')}
+                                ${w.mountedSource ? `<br>Pneu monté : <strong class="text-emerald-400">${w.mountedSource}</strong>` : ''}
                                 ${w.destination ? `<br>Destination : <strong class="text-slate-200">${w.destination}</strong>` : ''}
                             </p>
                         </div>
