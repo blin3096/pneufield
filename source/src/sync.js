@@ -11,14 +11,15 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc,
-  onSnapshot, getDoc, setDoc, writeBatch, serverTimestamp, connectFirestoreEmulator
+  onSnapshot, getDoc, setDoc, writeBatch, serverTimestamp, connectFirestoreEmulator, disableNetwork, enableNetwork
 } from 'firebase/firestore';
 
 const CFG = window.PNEUFIELD_FIREBASE;
 const LS = window.localStorage;
 const SP = Storage.prototype, protoSet = SP.setItem;
 const origSet = (k, v) => protoSet.call(LS, k, v), origGet = k => SP.getItem.call(LS, k);
-const BASE_KEY = 'pneufield_sync_base_v1', MODE_KEY = 'pneufield_sync_mode', MEMBER_KEY = 'pneufield_sync_member';
+const BASE_KEY = 'pneufield_sync_base_v1', MODE_KEY = 'pneufield_sync_mode', MEMBER_KEY = 'pneufield_sync_member', OFFLINE_KEY = 'pneufield_sync_offline';
+const forcedOffline = () => origGet(OFFLINE_KEY) === '1';
 const EMU = origGet('pf_emulator'); // tests uniquement
 
 // ---------- Collections synchronisées ----------
@@ -213,11 +214,12 @@ function render() {
   let color = '#22c55e', txt = 'Synchronisé';
   if (off && !user) { color = '#64748b'; txt = 'Synchro désactivée'; }
   else if (!user) { color = '#f59e0b'; txt = 'Connexion requise'; }
+  else if (forcedOffline()) { color = '#a78bfa'; txt = st.pending ? 'Mode hors connexion · modifications en attente' : 'Mode hors connexion'; }
   else if (!ready) { color = '#f59e0b'; txt = st.online || navigator.onLine ? 'Synchronisation…' : 'Hors-ligne'; }
   else if (st.error) { color = '#ef4444'; txt = 'Erreur de synchro'; }
   else if (!navigator.onLine || !st.online) { color = '#94a3b8'; txt = st.pending ? 'Hors-ligne · modifications en attente' : 'Hors-ligne'; }
   else if (st.pending) { color = '#38bdf8'; txt = 'Envoi en cours…'; }
-  lastInfo = { text: txt, color, user: user && user.email || '' };
+  lastInfo = { text: txt, color, user: user && user.email || '', offline: forcedOffline(), pending: !!st.pending };
   document.querySelectorAll('.pf-sync-dot').forEach(d => { d.classList.remove('hidden'); d.style.background = color; d.title = txt; });
   dispatchEvent(new Event('pfsync'));
 }
@@ -273,6 +275,7 @@ function init() {
   auth = getAuth(app);
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), ...(EMU ? { experimentalForceLongPolling: true } : {}) });
   if (EMU) { connectAuthEmulator(auth, 'http://' + EMU + ':9099', { disableWarnings: true }); connectFirestoreEmulator(db, EMU, 8080); }
+  if (forcedOffline()) disableNetwork(db).catch(() => {});
   getRedirectResult(auth).catch(() => {});
   render();
   addEventListener('online', render); addEventListener('offline', render);
@@ -292,6 +295,12 @@ function init() {
     info: () => lastInfo,
     connect: () => { origSet(MODE_KEY, 'on'); if (!user) showLogin(); render(); },
     logout: () => { origSet(MODE_KEY, 'off'); signOut(auth); },
+    setOffline: async on => {
+      origSet(OFFLINE_KEY, on ? '1' : '0');
+      try { if (on) await disableNetwork(db); else await enableNetwork(db); } catch (e) { console.warn('[sync] réseau', e); }
+      toast(on ? 'Mode hors connexion : tes modifications restent sur l’appareil.' : 'Synchronisation reprise : envoi des modifications en attente.', 'success');
+      render();
+    },
     login
   };
   if (EMU) window.PFSync.testLogin = email => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: 'u-' + email, email, email_verified: true })));
