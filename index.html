@@ -188,7 +188,7 @@
             <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950/50 border border-slate-700 p-5 shadow-xl">
                 <div class="flex items-center justify-between gap-3">
                     <div><p class="text-[10px] font-black uppercase tracking-[.2em] text-orange-400">PneuField PL • Espace terrain</p><h2 class="text-2xl font-black text-white mt-1">Bonjour <span id="dashboard-tech-name">Technicien</span> 👋</h2><p id="dashboard-tech-agency" class="text-xs text-slate-400 mt-1">Configure ton compte pour commencer</p></div>
-                    <div class="flex items-center gap-2 shrink-0"><div class="theme-toggle inline-flex items-center rounded-full bg-slate-800 border border-slate-700 p-0.5 shrink-0" role="group" aria-label="Thème jour / nuit"><button type="button" data-theme-btn="dark" onclick="setTheme('dark')" aria-label="Mode sombre">🌙</button><button type="button" data-theme-btn="light" onclick="setTheme('light')" aria-label="Mode clair">☀️</button></div><button type="button" onclick="openAccountModal()" class="w-11 h-11 rounded-2xl bg-slate-800 border border-slate-600 text-xl">👤</button></div>
+                    <div class="flex items-center gap-2 shrink-0"><button type="button" onclick="openSettings()" aria-label="Réglages" title="Réglages" class="relative w-11 h-11 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-200 transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.6-1 3.4.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c1 1.6-.8 3.4-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.6 1-3.4-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-1-1.6.8-3.4 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg><span class="pf-sync-dot hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-slate-900"></span></button></div>
                 </div>
                 <div class="grid grid-cols-3 gap-2 mt-5">
                     <div class="rounded-xl bg-slate-950/70 p-3"><p class="text-[10px] text-slate-400">Aujourd'hui</p><p id="dashboard-today-count" class="text-2xl font-black text-white">0</p><p class="text-[10px] text-slate-500">intervention(s)</p></div>
@@ -211,7 +211,7 @@
             <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/50 border border-slate-700 p-5 shadow-xl">
                 <div class="flex items-center justify-between gap-3">
                     <div><p class="text-[10px] font-black uppercase tracking-[.2em] text-sky-400">PneuField PL • Espace ATC</p><h2 class="text-2xl font-black text-white mt-1">Bonjour <span id="atc-name">ATC</span> 👋</h2><p id="atc-sub" class="text-xs text-slate-400 mt-1"></p></div>
-                    <div class="flex items-center gap-2 shrink-0"><div class="theme-toggle inline-flex items-center rounded-full bg-slate-800 border border-slate-700 p-0.5 shrink-0" role="group" aria-label="Thème jour / nuit"><button type="button" data-theme-btn="dark" onclick="setTheme('dark')" aria-label="Mode sombre">🌙</button><button type="button" data-theme-btn="light" onclick="setTheme('light')" aria-label="Mode clair">☀️</button></div><button type="button" onclick="openAccountModal()" class="w-11 h-11 rounded-2xl bg-slate-800 border border-slate-600 text-xl">👤</button></div>
+                    <div class="flex items-center gap-2 shrink-0"><button type="button" onclick="openSettings()" aria-label="Réglages" title="Réglages" class="relative w-11 h-11 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-200 transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.6-1 3.4.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c1 1.6-.8 3.4-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.6 1-3.4-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-1-1.6.8-3.4 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg><span class="pf-sync-dot hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-slate-900"></span></button></div>
                 </div>
             </div>
             <div class="backup-banner hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3"></div>
@@ -591,8 +591,7 @@
                 <button type="button" onclick="agNewOrder()" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-sm font-black">＋ Créer un ordre d'intervention</button>
                 <button type="button" onclick="exportAppData()" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-slate-200">⬇ Exporter</button>
                 <button type="button" onclick="document.getElementById('exchange-file').click()" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-slate-200">⬆ Importer</button>
-<div class="theme-toggle inline-flex items-center rounded-full bg-slate-800 border border-slate-700 p-0.5 shrink-0" role="group" aria-label="Thème jour / nuit"><button type="button" data-theme-btn="dark" onclick="setTheme('dark')" aria-label="Mode sombre">🌙</button><button type="button" data-theme-btn="light" onclick="setTheme('light')" aria-label="Mode clair">☀️</button></div>
-                <button type="button" onclick="openAccountModal()" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-emerald-400">👤 <span id="ag-user"></span></button>
+<button type="button" onclick="openSettings()" aria-label="Réglages" title="Réglages" class="relative w-11 h-11 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-200 transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.6-1 3.4.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c1 1.6-.8 3.4-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.6 1-3.4-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-1-1.6.8-3.4 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg><span class="pf-sync-dot hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-slate-900"></span></button>
             </div>
         </header>
         <div class="flex gap-5 p-6 items-start">
@@ -602,10 +601,6 @@
                     <div id="ag-tech-list" class="space-y-1.5"></div>
                     <div class="flex gap-2"><input type="text" id="ag-new-tech" placeholder="Prénom Nom" onkeydown="if(event.key==='Enter')agAddTech()" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none"><button type="button" onclick="agAddTech()" class="px-3 rounded-xl bg-orange-500 text-white font-black">＋</button></div>
                     <p class="text-[10px] text-slate-500">Saisir Prénom puis Nom exactement comme dans le compte du technicien.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                    <h3 class="text-sm font-black uppercase text-white">Couverture clients</h3>
-                    <div id="ag-clients-cover" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                     <h3 class="text-sm font-black uppercase text-white">Véhicules à prévoir <span id="ag-todo-count" class="text-amber-400"></span></h3>
@@ -848,6 +843,38 @@
     </div>
 
     <!-- MODALE MON COMPTE -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeSettings()">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-black text-white">⚙️ Réglages</h3>
+                <button type="button" onclick="closeSettings()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 hover:text-white font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-5">
+                <section>
+                    <h4 class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Apparence</h4>
+                    <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-950 border border-slate-800 p-3">
+                        <span class="text-sm font-bold text-white">Mode sombre / clair</span>
+                        <div class="theme-toggle inline-flex items-center rounded-full bg-slate-800 border border-slate-700 p-0.5 shrink-0" role="group" aria-label="Thème jour / nuit"><button type="button" data-theme-btn="dark" onclick="setTheme('dark')" aria-label="Mode sombre">🌙</button><button type="button" data-theme-btn="light" onclick="setTheme('light')" aria-label="Mode clair">☀️</button></div>
+                    </div>
+                </section>
+                <section>
+                    <h4 class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Mon profil</h4>
+                    <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-3">
+                        <div id="settings-account" class="text-sm"></div>
+                        <button type="button" onclick="closeSettings();openAccountModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-extrabold text-emerald-400">👤 Modifier mon profil</button>
+                    </div>
+                </section>
+                <section id="settings-sync-box" class="hidden">
+                    <h4 class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Synchronisation de l'équipe</h4>
+                    <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-3">
+                        <div class="flex items-center gap-2"><span id="settings-sync-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span><span id="settings-sync-status" class="text-sm font-bold text-white"></span></div>
+                        <p id="settings-sync-user" class="text-xs text-slate-400 break-all"></p>
+                        <button type="button" id="settings-sync-btn" onclick="settingsSyncAction()" class="w-full py-2.5 rounded-xl text-sm font-extrabold"></button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
     <div id="account-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
             <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
@@ -2520,7 +2547,7 @@
         function renderAgency(){
             const g=id=>document.getElementById(id);
             g('ag-agency').textContent=accountData.agency||'Agence';
-            g('ag-user').textContent=techNameOf(accountData);
+            if(g('ag-user'))g('ag-user').textContent=techNameOf(accountData);
             const days=[...Array(7)].map((_,i)=>{const d=new Date(agencyWeekStart);d.setDate(d.getDate()+i);return d;});
             const keys=days.map(dateKey),today=dateKey(new Date());
             const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
@@ -2754,6 +2781,34 @@
                 document.getElementById('banner-tech-agency').textContent = 'Prénom, nom, agence et e-mail mémorisés';
             }
         }
+
+        // --- Réglages (thème, profil, synchronisation) ---
+        function openSettings() { renderSettings(); document.getElementById('settings-modal').classList.remove('hidden'); }
+        function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+        function renderSettings() {
+            const roles = { tech: '🛠️ Technicien', atc: '📋 ATC', agency: '🏢 Agence' };
+            const box = document.getElementById('settings-account');
+            if (box) box.innerHTML = accountData.firstName
+                ? `<p class="font-black text-white">${escapeHtml(techNameOf(accountData))}</p><p class="text-xs text-slate-400 mt-0.5">${roles[currentRole()] || ''}${accountData.agency ? ' • ' + escapeHtml(accountData.agency) : ''}</p>`
+                : '<p class="text-slate-400">Aucun profil configuré.</p>';
+            const S = window.PFSync, sb = document.getElementById('settings-sync-box');
+            if (!sb) return;
+            sb.classList.toggle('hidden', !S);
+            if (!S) return;
+            const i = S.info();
+            document.getElementById('settings-sync-dot').style.background = i.color;
+            document.getElementById('settings-sync-status').textContent = i.text;
+            document.getElementById('settings-sync-user').textContent = i.user ? 'Compte Google : ' + i.user : 'Non connecté : les données restent sur cet appareil.';
+            const b = document.getElementById('settings-sync-btn');
+            b.textContent = i.user ? 'Se déconnecter' : 'Se connecter avec Google';
+            b.className = 'w-full py-2.5 rounded-xl text-sm font-extrabold ' + (i.user ? 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300' : 'bg-orange-500 hover:bg-orange-400 text-white');
+        }
+        function settingsSyncAction() {
+            const S = window.PFSync; if (!S) return;
+            if (S.info().user) { if (confirm('Se déconnecter ? Les données restent sur cet appareil, la synchro s’arrête.')) S.logout(); }
+            else { closeSettings(); S.connect(); }
+        }
+        window.addEventListener('pfsync', () => { const m = document.getElementById('settings-modal'); if (m && !m.classList.contains('hidden')) renderSettings(); });
 
         function openAccountModal() {
             selectAccountRole(accountData.role || 'tech');

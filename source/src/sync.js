@@ -196,9 +196,6 @@ async function joinTeam(code) {
 
 // ---------- Interface ----------
 const css = `
-#pfs-pill{position:fixed;left:10px;bottom:10px;z-index:9998;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid #334155;background:rgba(15,23,42,.92);color:#cbd5e1;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-#pfs-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
-html[data-theme=light] #pfs-pill{background:rgba(255,255,255,.95);color:#334155;border-color:#cbd5e1}
 #pfs-ov{position:fixed;inset:0;z-index:99990;background:rgba(9,13,22,.88);display:flex;align-items:center;justify-content:center;padding:16px}
 #pfs-card{width:100%;max-width:400px;background:#0f172a;border:1px solid #334155;border-radius:20px;padding:22px;color:#f8fafc;font:14px/1.45 Inter,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #pfs-card h2{margin:0 0 6px;font-size:19px;font-weight:900}
@@ -210,20 +207,19 @@ html[data-theme=light] #pfs-pill{background:rgba(255,255,255,.95);color:#334155;
 #pfs-card small{display:block;color:#64748b;margin-top:12px}`;
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
 function toast(msg, type) { if (typeof showToast === 'function') showToast(msg, type || 'success'); }
+let lastInfo = { text: '', color: '#64748b', user: '' };
 function render() {
-  let p = document.getElementById('pfs-pill');
-  if (!p) { p = el('<div id="pfs-pill" title="Synchronisation"><i></i><span></span></div>'); p.onclick = openPanel; document.body.appendChild(p); }
   const off = origGet(MODE_KEY) === 'off';
   let color = '#22c55e', txt = 'Synchronisé';
-  if (off) { color = '#64748b'; txt = 'Synchro désactivée'; }
+  if (off && !user) { color = '#64748b'; txt = 'Synchro désactivée'; }
   else if (!user) { color = '#f59e0b'; txt = 'Connexion requise'; }
   else if (!ready) { color = '#f59e0b'; txt = st.online || navigator.onLine ? 'Synchronisation…' : 'Hors-ligne'; }
   else if (st.error) { color = '#ef4444'; txt = 'Erreur de synchro'; }
-  else if (!navigator.onLine || !st.online) { color = '#94a3b8'; txt = st.pending ? 'Hors-ligne · en attente' : 'Hors-ligne'; }
-  else if (st.pending) { color = '#38bdf8'; txt = 'Envoi…'; }
-  p.querySelector('i').style.background = color; p.querySelector('span').textContent = '☁ ' + txt;
-  const wf = document.getElementById('workflow-footer');
-  p.style.bottom = wf && !wf.classList.contains('hidden') ? (wf.offsetHeight + 10) + 'px' : '10px';
+  else if (!navigator.onLine || !st.online) { color = '#94a3b8'; txt = st.pending ? 'Hors-ligne · modifications en attente' : 'Hors-ligne'; }
+  else if (st.pending) { color = '#38bdf8'; txt = 'Envoi en cours…'; }
+  lastInfo = { text: txt, color, user: user && user.email || '' };
+  document.querySelectorAll('.pf-sync-dot').forEach(d => { d.classList.remove('hidden'); d.style.background = color; d.title = txt; });
+  dispatchEvent(new Event('pfsync'));
 }
 function overlay(inner) {
   closeOverlay();
@@ -256,18 +252,6 @@ function showCode(msg) {
   };
   o.querySelector('#pfs-ok').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   o.querySelector('#pfs-out').onclick = () => signOut(auth);
-}
-function openPanel() {
-  const off = origGet(MODE_KEY) === 'off';
-  if (off || !user) { origSet(MODE_KEY, 'on'); if (!user) showLogin(); render(); return; }
-  const o = overlay(`<h2>☁ Synchronisation</h2>
-    <p>Compte : <b>${(user.email || '').replace(/</g, '&lt;')}</b><br>État : ${document.querySelector('#pfs-pill span').textContent.replace('☁ ', '')}</p>
-    <p style="font-size:12px">Les modifications partent automatiquement. Hors-ligne, elles attendent et partent au retour du réseau.</p>
-    <button class="s" id="pfs-close">Fermer</button>
-    <button class="s" id="pfs-out">Se déconnecter</button>`);
-  o.querySelector('#pfs-close').onclick = closeOverlay;
-  o.querySelector('#pfs-out').onclick = () => { if (confirm('Se déconnecter ? Les données restent sur cet appareil, la synchro s’arrête.')) { origSet(MODE_KEY, 'off'); signOut(auth); closeOverlay(); } };
-  o.onclick = e => { if (e.target === o) closeOverlay(); };
 }
 async function login() {
   const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
@@ -303,7 +287,13 @@ function init() {
     if (ready && user) { document.querySelectorAll('.backup-banner').forEach(e => e.classList.add('hidden')); return; }
     return origBanner.apply(this, arguments);
   };
-  window.PFSync = { status: () => ({ user: user && user.email, ready, ...st }), login, logout: () => signOut(auth) };
+  window.PFSync = {
+    status: () => ({ user: user && user.email, ready, ...st }),
+    info: () => lastInfo,
+    connect: () => { origSet(MODE_KEY, 'on'); if (!user) showLogin(); render(); },
+    logout: () => { origSet(MODE_KEY, 'off'); signOut(auth); },
+    login
+  };
   if (EMU) window.PFSync.testLogin = email => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: 'u-' + email, email, email_verified: true })));
 }
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(init, 0)); else setTimeout(init, 0);
