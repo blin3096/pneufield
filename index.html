@@ -1793,19 +1793,18 @@
             if (agLiveDone(e) && !(lo0 && lo0.id === e.id && agLiveOf(e.techKey).state !== 'done')) return 'done';
             const lo = agLiveOrder(e.techKey);
             if (lo && lo.id === e.id) { const st = agLiveOf(e.techKey).state; if (st === 'route' || st === 'work' || st === 'done') return st; }
-            return new Date(e.datetime) < new Date() ? 'late' : 'planned';
+            return 'planned';
         }
         const AG_STATUS = {
             route: ['🔵', 'En déplacement', 'bg-sky-500/15 border border-sky-500/50 hover:bg-sky-500/25'],
             work: ['🟡', 'En intervention', 'bg-amber-400/15 border border-amber-400/60 hover:bg-amber-400/25'],
             done: ['🟢', 'Intervention finalisée', 'bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25'],
-            late: ['🔴', 'En retard', 'bg-red-500/15 border border-red-500/50 hover:bg-red-500/25'],
             planned: ['⚪', 'Prévu', 'bg-slate-800/60 border border-slate-600 hover:bg-slate-700/60']
         };
         function agStatusIcon(s) { return (AG_STATUS[s] || AG_STATUS.planned)[0]; }
         function agStatusLabel(s) { return (AG_STATUS[s] || AG_STATUS.planned)[1]; }
         function agStatusCls(s) { return (AG_STATUS[s] || AG_STATUS.planned)[2]; }
-        function agLegendHtml() { return `<div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">${['route', 'work', 'done', 'planned', 'late'].map(k => `<span class="flex items-center gap-1 px-2 py-0.5 rounded-full ${AG_STATUS[k][2]}">${AG_STATUS[k][0]} ${AG_STATUS[k][1]}</span>`).join('')}</div>`; }
+        function agLegendHtml() { return `<div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">${['route', 'work', 'done', 'planned'].map(k => `<span class="flex items-center gap-1 px-2 py-0.5 rounded-full ${AG_STATUS[k][2]}">${AG_STATUS[k][0]} ${AG_STATUS[k][1]}</span>`).join('')}</div>`; }
         function agTechLiveHtml(techKey) {
             const l = agLiveOf(techKey); if (!l || !l.state) return '';
             const h = new Date(l.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -1831,7 +1830,7 @@
             const card = 'bg-slate-900 border border-slate-800 rounded-2xl p-4';
             const kpi = (l, v, sub, cls) => `<div class="${card}"><p class="text-[11px] text-slate-400">${l}</p><p class="text-3xl font-black ${cls || 'text-white'}">${v}</p><p class="text-[11px] text-slate-500">${sub || '&nbsp;'}</p></div>`;
             const todayEv = scheduleEvents.filter(e => e.datetime.slice(0, 10) === today).sort((a, b) => a.datetime.localeCompare(b.datetime));
-            const st = todayEv.map(agOrderStatus), nDone = st.filter(x => x === 'done').length, nLate = st.filter(x => x === 'late').length;
+            const st = todayEv.map(agOrderStatus), nDone = st.filter(x => x === 'done').length;
             const wk = mondayOf(now).toISOString(), techR = agTechReports();
             const repWeek = reportsArchive.filter(r => (r.at || '') >= wk).length;
             const todos = fleetList.filter(v => (v.todo || '').trim()).length;
@@ -1849,7 +1848,6 @@
             const dis = agDismissed(), lim = new Date(Date.now() - 14 * 864e5).toISOString(), alerts = [];
             const btn = (l, js, cls) => `<button type="button" onclick="${js}" class="px-2 py-1 rounded-lg ${cls || 'bg-slate-800 text-slate-200'} text-[11px] font-black shrink-0">${l}</button>`;
             const al = (ic, txt, sub, act, key) => alerts.push(`<div class="flex items-center gap-2 p-2 rounded-lg bg-slate-950 border border-slate-800"><span>${ic}</span><span class="flex-1 min-w-0"><span class="text-xs font-bold text-white">${txt}</span><span class="block text-[10px] text-slate-400 truncate">${sub}</span></span>${act}${key ? btn('✓', `agDismiss('${key}')`) : ''}</div>`);
-            scheduleEvents.filter(e => e.datetime >= lim.slice(0, 16) && agOrderStatus(e) === 'late' && !dis['late:' + e.id]).sort((a, b) => b.datetime.localeCompare(a.datetime)).forEach(e => al('🔴', `Ordre sans rapport : ${escapeHtml(e.plate || e.title || '')}`, `${escapeHtml(e.tech || 'Non assigné')} • prévu le ${escapeHtml(new Date(e.datetime).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}`, btn('Ouvrir', `agEditOrder('${e.id}')`), 'late:' + e.id));
             scheduleEvents.filter(e => e.datetime.slice(0, 10) >= today && (!e.techKey || !known.has(e.techKey))).forEach(e => al('👤', `Ordre non assigné : ${escapeHtml(e.plate || e.title || '')}`, escapeHtml(new Date(e.datetime).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })), btn('Assigner', `agEditOrder('${e.id}')`, 'bg-orange-500 text-white'), ''));
             const r60 = new Date(Date.now() - 60 * 864e5).toISOString();
             techR.filter(r => (r.at || '') >= r60 && r.state && (r.state.planned || []).length && !dis['plan:' + r.id]).forEach(r => {
@@ -1871,7 +1869,7 @@
             const top = Object.entries(svc).sort((a, b) => b[1] - a[1]).slice(0, 8), maxS = Math.max(1, ...top.map(x => x[1]));
             const byT = {}; monthRep.forEach(r => { const k = r.by || '—'; byT[k] = (byT[k] || 0) + 1; });
             const monthLabel = agDashMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-            box.innerHTML = `<div class="grid grid-cols-4 gap-3">${kpi('Interventions aujourd\'hui', `${nDone} / ${todayEv.length}`, todayEv.length ? `réalisées${nLate ? ` • <span class="text-red-400 font-bold">${nLate} en retard</span>` : ''}` : 'aucun ordre aujourd\'hui', nLate ? 'text-red-400' : 'text-emerald-400')}${kpi('Rapports cette semaine', repWeek, 'depuis lundi')}${kpi('Véhicules à prévoir', todos, 'travaux préconisés', 'text-amber-400')}${kpi('Parc vu (30 j)', pct + ' %', `${seen} / ${fleetList.length} véhicules`, 'text-sky-400')}</div>
+            box.innerHTML = `<div class="grid grid-cols-4 gap-3">${kpi('Interventions aujourd\'hui', `${nDone} / ${todayEv.length}`, todayEv.length ? 'finalisées' : 'aucun ordre aujourd\'hui', 'text-emerald-400')}${kpi('Rapports cette semaine', repWeek, 'depuis lundi')}${kpi('Véhicules à prévoir', todos, 'travaux préconisés', 'text-amber-400')}${kpi('Parc vu (30 j)', pct + ' %', `${seen} / ${fleetList.length} véhicules`, 'text-sky-400')}</div>
             <div class="grid grid-cols-2 gap-4 items-start">
                 <div class="${card} space-y-3"><div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">Aujourd'hui</h3><span class="text-[11px] text-slate-400">${escapeHtml(now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></div>${agLegendHtml()}${todayHtml}</div>
                 <div class="${card} space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">À traiter <span class="text-amber-400">${alerts.length ? '(' + alerts.length + ')' : ''}</span></h3></div><div id="ag-dash-alerts" class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">${alerts.length ? alerts.join('') : '<p class="text-sm text-emerald-400 font-bold">✓ Rien à traiter.</p>'}</div></div>
