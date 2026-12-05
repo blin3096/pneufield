@@ -1222,15 +1222,6 @@
             ['8R22.5', 2.25], ['9R22.5', 2.25], ['10R22.5', 2.75], ['11R22.5', 3], ['12R22.5', 3], ['13R22.5', 3.25], ['15R22.5', 4.25], ['18R22.5', 5],
             ['255/70R22.5', 2.75], ['275/70R22.5', 2.75], ['275/80R22.5', 3], ['295/80R22.5', 3], ['305/70R22.5', 3], ['315/70R22.5', 3], ['315/80R22.5', 3.25], ['350/75R22.5', 4], ['385/65R22.5', 4.25], ['400/55-22.5', 4], ['425/65R22.5', 4.75], ['445/65R22.5', 4.75], ['500/45R22.5', 5.25], ['500/60-22.5', 5.25], ['550/45-22.5', 5.75], ['550/60-22.5', 6], ['600/40R22.5', 6.5], ['600/50-22.5', 6.5], ['600/60R22.5', 7], ['650/50R22.5', 7.5], ['700/45-22.5', 7.5],
             ['7.50R16', 1.5], ['8.25-16', 2], ['9.00-16', 2], ['10.00R20', 3], ['11.00R20', 3], ['12.00R20', 3.25], ['14.00R20', 5], ['12.00R24', 4.25], ['14.00R24', 4.75], ['13.00R25', 4], ['14.00R25', 5]];
-        const INFO_TORQUE_DEFAULT = [
-            { b: 'Renault Trucks', v: '', n: '' }, { b: 'Volvo', v: '', n: 'Valeur FH/FM Europe non trouvée. Pour info, Volvo Amérique du Nord (VNL) : 475 ± 25 lb·pi, soit environ 645 Nm.' }, { b: 'Scania', v: '', n: '' }, { b: 'DAF', v: '', n: 'Le manuel DAF 95XF (ancien modèle) indique 700 Nm, jante acier ou alu. À confirmer pour les XF/XG récents.' }, { b: 'MAN', v: '', n: '' },
-            { b: 'Mercedes-Benz', v: '600 Nm', n: 'Écrous M22x1,5 à coupelle de pression, centrage par le moyeu (jantes 20", 22,5", 24", 10 trous). 450 Nm pour les écrous à rondelle-ressort sphérique.' },
-            { b: 'Iveco', v: '', n: '' }, { b: 'Remorque — essieux BPW', v: '630 Nm', n: 'M22x1,5 : 630 Nm en centrage par le moyeu et sur jante alu, 510 Nm en centrage par les goujons (BPW, intervalles de maintenance 2023). Pas de visseuse à choc pour le serrage final.' }, { b: 'Remorque — essieux SAF', v: '', n: 'Après chaque changement de roue, resserrer au couple prescrit à 50 km puis à 150 km (manuel SAF-Holland).' }, { b: 'VUL / utilitaire', v: '', n: '' }
-        ];
-        function infoTorques() { return Array.isArray(extraData.infoTorques) ? extraData.infoTorques : INFO_TORQUE_DEFAULT.map(x => Object.assign({}, x)); }
-        function infoSetTorque(i, k, v) { const t = infoTorques(); t[i][k] = v.trim(); extraData.infoTorques = t; saveExtra(); }
-        function infoAddTorque() { const t = infoTorques(); t.push({ b: 'Nouvelle ligne', v: '', n: '' }); extraData.infoTorques = t; saveExtra(); infoRerender(); }
-        function infoDelTorque(i) { const t = infoTorques(); if (!confirm('Supprimer « ' + t[i].b + ' » ?')) return; t.splice(i, 1); extraData.infoTorques = t; saveExtra(); infoRerender(); }
         let infoPacQ = '', infoOpen = 'docs';
         const infoNorm = v => String(v || '').toUpperCase().replace(/[^0-9A-Z.]/g, '').replace(/R/g, '');
         function infoDocs() { return Array.isArray(extraData.infoDocs) ? extraData.infoDocs : []; }
@@ -1270,23 +1261,7 @@
                 'Avec chambre : toujours monter une <b>chambre et un flap neufs</b> dans un pneu neuf.',
                 'Ces pressions sont des valeurs <b>standard</b>. La seule façon d\'avoir la bonne pression est de <b>peser chaque essieu chargé</b>.'
             ]) + src('1zrnp8KEK5hsLj2qzaLl1ltg7-hzDxGGH');
-            const tq = infoTorques(), inp = 'bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white';
-            const tqTable = agency
-                ? `<div class="space-y-1.5">${tq.map((x, i) => `<div class="grid grid-cols-[220px_110px_1fr_auto] gap-1.5 items-center"><input value="${escapeHtml(x.b)}" onchange="infoSetTorque(${i},'b',this.value)" class="${inp} font-bold"><input value="${escapeHtml(x.v)}" onchange="infoSetTorque(${i},'v',this.value)" placeholder="Couple ?" class="${inp} text-orange-300 font-black"><input value="${escapeHtml(x.n)}" onchange="infoSetTorque(${i},'n',this.value)" placeholder="Précision : filetage, centrage, jante alu…" class="${inp}"><button type="button" onclick="infoDelTorque(${i})" class="px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">✕</button></div>`).join('')}<button type="button" onclick="infoAddTorque()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-orange-400 text-xs font-black">＋ Ajouter une ligne</button><p class="text-[11px] text-slate-500">Les valeurs sont enregistrées automatiquement et partent chez tous les techniciens.</p></div>`
-                : `<div class="space-y-1.5">${tq.map(x => `<div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div class="flex justify-between gap-2"><b class="text-sm text-white">${escapeHtml(x.b)}</b><b class="text-sm ${x.v ? 'text-orange-400' : 'text-slate-500'}">${escapeHtml(x.v || 'à compléter')}</b></div>${x.n ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(x.n)}</p>` : ''}</div>`).join('')}</div>`;
-            const serr = `<p class="text-xs font-black uppercase text-slate-400">Couples par marque</p>${tqTable}<p class="text-[11px] text-amber-300">⚠ La valeur qui fait foi est celle du constructeur du véhicule ou de l'essieu, indiquée dans la notice ou sur la plaque. Dans le doute, demande à l'atelier.</p>
-                <p class="text-xs font-black uppercase text-slate-400 pt-2">Méthode (brochure technique Michelin)</p>` + li([
-                '<b>Avant de serrer, nettoyer</b> la face d\'appui du moyeu et de la roue, les goujons et les écrous, et enlever la rouille et la peinture à la brosse métallique.',
-                '<b>Vérifier</b> les trous de fixation, les goujons et les écrous (déformations, fissures, filetages abîmés). Une roue ou une jante fissurée se remplace.',
-                '<b>Lubrifier</b> avec une goutte d\'huile le filetage des écrous et des goujons, et la face d\'appui des écrous plats ou à bec. <b>Ne jamais lubrifier</b> la face d\'appui des écrous à rondelle sphérique ou de type M.',
-                '<b>Serrer en croix</b> selon le nombre d\'écrous, à la <b>clé dynamométrique</b> et au couple du constructeur. <b>Jamais de serrage final à la visseuse à choc.</b>',
-                '<b>Repère général</b> pour des écrous M22x1,5 en centrage par le moyeu : environ <b>610 à 680 Nm</b> (fabricants de jantes Alcoa et Accuride). À n\'utiliser que si la valeur du constructeur est introuvable.',
-                '<b>Trop serrer est aussi dangereux que pas assez</b> : les goujons peuvent se déformer ou casser, les filetages s\'abîmer jusqu\'à la perte de roue, et les tambours s\'ovaliser.',
-                '<b>Après 30 minutes ou 50 à 100 km</b>, contrôler le serrage. Ce contrôle ne doit pas obliger à resserrer.',
-                '<b>S\'il faut resserrer</b>, faire déposer la roue ou le jumelage au plus vite et refaire toute l\'opération en atelier.',
-                'Roue <b>alu</b> : ne pas monter de pneu si le rebord de jante est trop usé (contrôle au gabarit).',
-                'Soudure sur la roue : <b>démonter le pneu avant</b>, car il y a un risque d\'explosion. Soudure sur le châssis : déposer les roues.'
-            ]) + src('1OoRd_AfyLQDFRzCbM-yHs6lrY0aHbO2B');
+            const serr = '<p class="text-sm text-slate-400">📝 Fiche en préparation : le contenu arrive bientôt.</p>';
             const rec = li([
                 '<b>Quand ?</b> Il reste <b>2 à 4 mm</b> de sculpture.',
                 '<b>Toujours garder au moins 2 mm de gomme</b> entre le fond de sculpture et les nappes sommet, surtout si le pneu n\'a pas de témoin de recreusage.',
