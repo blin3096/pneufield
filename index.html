@@ -418,8 +418,9 @@
                         </datalist>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Kilométrage</label>
-                        <input type="number" id="rep-km" placeholder="Ex: 412500" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm outline-none">
+                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Dernier kilométrage connu</label>
+                        <input type="number" id="rep-km" readonly placeholder="Inconnu" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-200 font-bold text-sm outline-none">
+                        <p id="rep-km-hint" class="text-[11px] text-slate-500 mt-1">Repris automatiquement de la flotte / des rapports. Le kilométrage relevé se saisit à l'étape 3.</p>
                     </div>
                 </div>
 
@@ -493,10 +494,11 @@
                         <input type="text" id="rep-return-time" readonly placeholder="Non rentré" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white">
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold uppercase text-slate-400 mb-1">Kilométrage du véhicule</label><input type="number" id="rep-km-vehicle" inputmode="numeric" min="0" placeholder="Relevé au compteur" onchange="saveVehicleKm()" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm outline-none"><p id="rep-km-vehicle-hint" class="text-[11px] text-slate-500 mt-1"></p></div>
                     <div><label class="block text-xs font-bold uppercase text-slate-400 mb-1">Kms parcourus aller <span class="text-orange-400">*</span></label><input type="number" id="rep-km-aller" inputmode="decimal" step="0.1" min="0" placeholder="Ex : 35" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm outline-none"></div>
-                    <div><label class="block text-xs font-bold uppercase text-slate-400 mb-1">N° de flotte</label><input type="text" id="rep-fleet-no" placeholder="Ex : 2548" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm uppercase outline-none"></div>
-                    <div><label class="block text-xs font-bold uppercase text-slate-400 mb-1">Bon de commande</label><input type="text" id="rep-po" placeholder="N° d'accord / commande" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm uppercase outline-none"></div>
+                    <div><label class="block text-xs font-bold uppercase text-slate-400 mb-1">N° de flotte</label><input type="text" id="rep-fleet-no" placeholder="Ex : 2548" onchange="saveVehicleFleetNo()" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm uppercase outline-none"></div>
+                    <div><label class="block text-xs font-bold uppercase text-slate-400 mb-1">Bon de commande</label><input type="text" id="rep-po" placeholder="N° de commande" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-3 text-white font-bold text-sm uppercase outline-none"></div>
                 </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
@@ -1172,7 +1174,7 @@
         }
         function resetFormForNewOrder() {
             wheelsData = {}; techAxleInfo = {}; swapMode = false; swapFirst = null; photosData = [];
-            ['rep-plate','rep-default-dim','rep-km','rep-location','rep-notes','rep-start-time','rep-end-time','rep-depart-time','rep-return-time','rep-delays','rep-km-aller','rep-fleet-no','rep-po'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.querySelectorAll('.plan-chk').forEach(c=>c.checked=false);updateDelaysLabel();
+            ['rep-plate','rep-default-dim','rep-km','rep-location','rep-notes','rep-start-time','rep-end-time','rep-depart-time','rep-return-time','rep-delays','rep-km-aller','rep-km-vehicle','rep-fleet-no','rep-po'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.querySelectorAll('.plan-chk').forEach(c=>c.checked=false);updateDelaysLabel();
             document.getElementById('rep-intervention-type').value='';
             document.getElementById('vehicle-todo-banner').classList.add('hidden');
             setNowDateTime(); setVehicleType('tracteur4x2',false); renderPhotoGallery(); scheduleDraftSave();
@@ -2855,7 +2857,7 @@
                 if (Array.isArray(draft.fields.ctrlChecks)) {
                     document.querySelectorAll('.ctrl-chk').forEach((el, i) => el.checked = !!draft.fields.ctrlChecks[i]);
                 }
-                updateDelaysLabel();
+                updateDelaysLabel(); fillLastKm(true);
                 wheelsData = draft.wheelsData && typeof draft.wheelsData === 'object' ? draft.wheelsData : {};
                 techAxleInfo = draft.techAxleInfo && typeof draft.techAxleInfo === 'object' ? draft.techAxleInfo : {};
                 if (draft.currentVehicleType) currentVehicleType = draft.currentVehicleType;
@@ -3021,17 +3023,43 @@
                 todoBox.classList.add('hidden');
             }
 
+            fillLastKm();
             clearQuickSearch();
             showToast(`Véhicule ${v.plate} chargé`, 'success');
         }
 
+        function kmNum(x) { const n = parseFloat(String(x ?? '').replace(/\s/g, '').replace(',', '.')); return n > 0 ? n : null; }
+        function lastKnownKm(plate) {
+            const p = normPlate(plate); if (!p) return null; let best = null;
+            const add = (km, at, src) => { const n = kmNum(km); if (n && (!best || n > best.km)) best = { km: n, at, src }; };
+            const v = fleetList.find(x => normPlate(x.plate) === p); if (v) add(v.km, v.kmAt, 'flotte');
+            (typeof reportsArchive !== 'undefined' ? reportsArchive : []).forEach(r => { if (r.kind === 'tech' && r.state && normPlate(r.plate) === p) add(r.state.kmVehicle, r.at, 'rapport'); });
+            return best;
+        }
+        function fillLastKm(hintOnly) {
+            const b = lastKnownKm(document.getElementById('rep-plate').value), el = document.getElementById('rep-km'), h = document.getElementById('rep-km-hint'), h3 = document.getElementById('rep-km-vehicle-hint');
+            if (!hintOnly) el.value = b ? b.km : '';
+            const when = b && b.at ? ' le ' + new Date(b.at).toLocaleDateString('fr-FR') : '';
+            if (h) h.textContent = b ? `Dernier relevé connu (${b.src}${when}). Le kilométrage du jour se saisit à l'étape 3.` : 'Aucun kilométrage connu pour ce véhicule. Le kilométrage du jour se saisit à l\'étape 3.';
+            if (h3) h3.textContent = b ? `Dernier connu : ${b.km.toLocaleString('fr-FR')} km` : '';
+            const f = document.getElementById('rep-fleet-no'), v = techCurrentVehicle(); if (f && v && v.fleetNo && !f.value) f.value = v.fleetNo;
+        }
+        function saveVehicleKm() {
+            const n = kmNum(document.getElementById('rep-km-vehicle').value); if (!n) return;
+            const last = kmNum(document.getElementById('rep-km').value);
+            if (last && n < last) showToast(`Attention : inférieur au dernier kilométrage connu (${last.toLocaleString('fr-FR')} km).`, 'error');
+            const v = techCurrentVehicle();
+            if (v && !(kmNum(v.km) > n)) { v.km = String(n); v.kmAt = new Date().toISOString(); saveFleetStore(); } // mis à jour pour toute l'équipe
+            scheduleDraftSave();
+        }
+        function saveVehicleFleetNo() { const v = techCurrentVehicle(), val = document.getElementById('rep-fleet-no').value.trim().toUpperCase(); if (v && val && v.fleetNo !== val) { v.fleetNo = val; saveFleetStore(); } }
         function handlePlateTyping(val) {
             const clean = normPlate(val);
             if (clean.length < 4) return;
             const found = fleetList.find(item => normPlate(item.plate) === clean);
             if (found) {
                 applyVehicleRecord(found);
-            }
+            } else fillLastKm();
         }
 
         function filterFleet(query) {
@@ -4239,6 +4267,7 @@
                 delays: document.getElementById('rep-delays').value,
                 km: document.getElementById('rep-km').value.trim(),
                 kmAller: document.getElementById('rep-km-aller').value.trim(),
+                kmVehicle: document.getElementById('rep-km-vehicle').value.trim(),
                 fleetNo: document.getElementById('rep-fleet-no').value.trim().toUpperCase(),
                 poNumber: document.getElementById('rep-po').value.trim().toUpperCase(),
                 planned: Array.from(document.querySelectorAll('.plan-chk:checked')).map(c => c.value),
@@ -4343,7 +4372,7 @@
                     <div class="info-item"><span>Type d'intervention</span><b>${esc(r.interventionType || '-')}</b></div><div class="info-item"><span>Fin intervention</span><b>${esc(r.endTime || '-')}</b></div>
                     <div class="info-item"><span>Compte</span><b>${esc(r.client)}</b></div><div class="info-item"><span>N° de flotte</span><b>${esc(r.fleetNo || '-')}</b></div>
                     <div class="info-item"><span>Immatriculation</span><b>${esc(r.plate)}</b></div><div class="info-item"><span>N° d'accord / commande</span><b>${esc(r.poNumber || '-')}</b></div>
-                    <div class="info-item"><span>Kilométrage</span><b>${esc(r.km ? r.km + ' km' : '-')}</b></div><div class="info-item"><span>Kms parcourus</span><b>${esc(r.kmAller ? String(r.kmAller).replace('.', ',') + ' km' : '-')}</b></div>
+                    <div class="info-item"><span>Kilométrage</span><b>${esc((r.kmVehicle || r.km) ? (r.kmVehicle || r.km) + ' km' : '-')}</b></div><div class="info-item"><span>Kms parcourus</span><b>${esc(r.kmAller ? String(r.kmAller).replace('.', ',') + ' km' : '-')}</b></div>
                     <div class="info-item"><span>Adresse</span><b>${esc(r.location || '-')}</b></div><div class="info-item"><span>Véhicule</span><b>${esc(r.vehicleTypeLabel || '-')}</b></div>
                     ${r.departTime ? `<div class="info-item"><span>Départ vers le lieu</span><b>${esc(r.departTime)}</b></div>` : ''}${r.returnTime ? `<div class="info-item"><span>Retour CDS / Dépôt</span><b>${esc(r.returnTime)}</b></div>` : ''}${r.delays ? `<div class="info-item"><span>Retard annoncé</span><b>${esc(r.delays)}</b></div>` : ''}
                 </div>
@@ -4384,7 +4413,7 @@
                 `RAPPORT PNEUFIELD PL - ${r.client}`,
                 `Date : ${r.dateStr} |${r.departTime ? ` Départ : ${r.departTime} |` : ''} Début : ${r.startTime || '-'} | Fin : ${r.endTime || '-'} |${r.returnTime ? ` Retour : ${r.returnTime} |` : ''} Tech : ${r.techFull}${r.agency ? ' (' + r.agency + ')' : ''}`,
                 `Contact agence : ${r.agencyContact || '-'} | Téléphone : ${r.agencyPhone || '-'} | Email : ${r.techEmail || '-'}`, 
-                `Véhicule : ${r.plate} (${r.vehicleTypeLabel})${r.km ? ' - ' + r.km + ' km' : ''}`,
+                `Véhicule : ${r.plate} (${r.vehicleTypeLabel})${(r.kmVehicle || r.km) ? ' - ' + (r.kmVehicle || r.km) + ' km' : ''}`,
                 `Type d'intervention : ${r.interventionType || '-'}`,
                 `Lieu / Adresse / Bon : ${r.location || '-'}`,
                 `--- ROUES (${r.wheels.length}) ---`
@@ -4478,7 +4507,7 @@
             document.getElementById('rep-plate').value = '';
             document.getElementById('rep-default-dim').value = '';
             document.getElementById('rep-km').value = '';
-            ['rep-km-aller','rep-fleet-no','rep-po'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); document.querySelectorAll('.plan-chk').forEach(c => { c.checked = false; });
+            ['rep-km-aller','rep-km-vehicle','rep-fleet-no','rep-po'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); document.querySelectorAll('.plan-chk').forEach(c => { c.checked = false; });
             document.getElementById('rep-intervention-type').value = '';
             document.getElementById('rep-location').value = '';
             document.getElementById('rep-notes').value = '';
