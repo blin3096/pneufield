@@ -650,7 +650,7 @@
             </aside>
             <main class="flex-1 min-w-0 space-y-4">
                 <div class="backup-banner hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3"></div>
-<div id="ag-tabs" class="flex gap-2"><button type="button" data-agtab="dashboard" onclick="agShowTab('dashboard')">🏠 Tableau de bord</button><button type="button" data-agtab="planning" onclick="agShowTab('planning')">📅 Planning</button><button type="button" data-agtab="stats" onclick="agShowTab('stats')">📊 Statistiques</button><button type="button" data-agtab="rapports" onclick="agShowTab('rapports')">📄 Rapports</button><button type="button" data-agtab="annuaire" onclick="agShowTab('annuaire')">📖 Annuaire</button><button type="button" data-agtab="tarifs" onclick="agShowTab('tarifs')">💶 Tarifs</button></div>
+<div id="ag-tabs" class="flex gap-2"><button type="button" data-agtab="dashboard" onclick="agShowTab('dashboard')">🏠 Tableau de bord</button><button type="button" data-agtab="planning" onclick="agShowTab('planning')">📅 Planning</button><button type="button" data-agtab="stats" onclick="agShowTab('stats')">📊 Statistiques</button><button type="button" data-agtab="rapports" onclick="agShowTab('rapports')">📄 Rapports</button><button type="button" data-agtab="annuaire" onclick="agShowTab('annuaire')">📖 Annuaire</button><button type="button" data-agtab="tarifs" onclick="agShowTab('tarifs')">💶 Tarifs</button><button type="button" data-agtab="infos" onclick="agShowTab('infos')">📚 Infos utiles</button></div>
                 <div id="ag-view-dashboard" class="space-y-4"></div>
                 <div id="ag-view-planning" class="hidden space-y-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
@@ -662,10 +662,12 @@
                 <div id="ag-view-rapports" class="hidden space-y-4"></div>
                 <div id="ag-view-annuaire" class="hidden space-y-4"></div>
                 <div id="ag-view-tarifs" class="hidden space-y-4"></div>
+                <div id="ag-view-infos" class="hidden space-y-4"></div>
             </main>
         </div>
       </div>
     </div>
+    <div id="info-modal" class="hidden fixed inset-0 z-[85] bg-slate-950 overflow-y-auto"><div class="max-w-xl mx-auto p-4 space-y-3"><div class="flex items-center justify-between sticky top-0 bg-slate-950 py-2 z-10"><h2 class="text-lg font-black text-white">📚 Infos utiles</h2><button type="button" onclick="closeInfos()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-black">✕ Fermer</button></div><div id="info-modal-body" class="space-y-3"></div></div></div>
     <div id="ag-order-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"><div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3">
         <div class="flex items-center justify-between"><h3 id="ag-order-title" class="text-lg font-black text-white">Ordre d'intervention</h3><button type="button" onclick="agCloseOrder()" class="text-slate-400 text-xl">✕</button></div>
         <input type="hidden" id="ag-o-id">
@@ -1195,6 +1197,7 @@
             { n: '8', label: 'Créer un ordre d’exécution', run: () => startNewIntervention(), home: true },
             { n: '8c', label: 'Vérifier si travaux préconisés sur un véhicule', run: () => showRecommendedWork(), home: true },
             { n: '8h', label: 'Historique des rapports d’un véhicule', run: () => openVehicleHistory(), home: true },
+            { n: 'i', label: '📚 Infos utiles (pressions, recreusage, PAC…)', run: () => openInfos(), home: true },
             { n: '→', label: 'Afficher les détails', run: () => techGo(1), plain: true }
         ];
         function renderTechActions() {
@@ -1211,6 +1214,90 @@
             }).join('');
         }
 
+
+        // --- INFOS UTILES (technicien + agence) ---
+        const INFO_DRIVE_DOCS = [
+            { t: 'Tableau de gonflage — pressions PL & bus Michelin 2023', id: '1zrnp8KEK5hsLj2qzaLl1ltg7-hzDxGGH', ic: '🎈' },
+            { t: 'Tableau de recreusage Michelin 2023', id: '1IEmrvUsQg6LIUPH5-8uyDwP4EmCKkCTc', ic: '🔪' },
+            { t: 'Mixabilité des pneus PL (Technews)', id: '1Y0LPKrv_V_BXldkgsGvOWAOULBOGZ1fh', ic: '🔀' },
+            { t: 'Litrage PAC anti-crevaison', id: '1jgWTxsqob_jy-tKFW47tUHZG7CbR4Rk5', ic: '🧪' },
+            { t: 'Brochure technique PL Michelin 2023', id: '1OoRd_AfyLQDFRzCbM-yHs6lrY0aHbO2B', ic: '📘' },
+            { t: 'Catalogue commercial Michelin 2024', id: '1f_mnADgpBeTmPyI_R0m7vfJr-OwnP4Tk', ic: '📗' },
+            { t: 'Garantie dommages Michelin 2024 (CGU)', id: '15eZmmCIls-PRIeUedD3ZCy25y90AHlwB', ic: '🛡️' }
+        ];
+        // Litrage PAC (dimensions PL / VUL courantes), d'après le tableau PREVENTIES PAC
+        const INFO_PAC = [['7R19.5', 1.5], ['8R19.5', 2], ['9R19.5', 2.25], ['9.5R19.5', 2.25], ['245/70R19.5', 2.25], ['265/70R19.5', 2.25], ['285/70R19.5', 2.75], ['305/70R19.5', 3], ['445/65R19.5', 5], ['460/65R19.5', 5], ['18R19.5', 5],
+            ['10R17.5', 2.25], ['14-17.5', 3.25], ['350/60R17.5', 3], ['400/55R17.5', 3.5],
+            ['8R22.5', 2.25], ['9R22.5', 2.25], ['10R22.5', 2.75], ['11R22.5', 3], ['12R22.5', 3], ['13R22.5', 3.25], ['15R22.5', 4.25], ['18R22.5', 5],
+            ['255/70R22.5', 2.75], ['275/70R22.5', 2.75], ['275/80R22.5', 3], ['295/80R22.5', 3], ['305/70R22.5', 3], ['315/70R22.5', 3], ['315/80R22.5', 3.25], ['350/75R22.5', 4], ['385/65R22.5', 4.25], ['400/55-22.5', 4], ['425/65R22.5', 4.75], ['445/65R22.5', 4.75], ['500/45R22.5', 5.25], ['500/60-22.5', 5.25], ['550/45-22.5', 5.75], ['550/60-22.5', 6], ['600/40R22.5', 6.5], ['600/50-22.5', 6.5], ['600/60R22.5', 7], ['650/50R22.5', 7.5], ['700/45-22.5', 7.5],
+            ['7.50R16', 1.5], ['8.25-16', 2], ['9.00-16', 2], ['10.00R20', 3], ['11.00R20', 3], ['12.00R20', 3.25], ['14.00R20', 5], ['12.00R24', 4.25], ['14.00R24', 4.75], ['13.00R25', 4], ['14.00R25', 5]];
+        let infoPacQ = '', infoOpen = 'docs';
+        const infoNorm = v => String(v || '').toUpperCase().replace(/[^0-9A-Z.]/g, '').replace(/R/g, '');
+        function infoDocs() { return Array.isArray(extraData.infoDocs) ? extraData.infoDocs : []; }
+        function infoAddDoc() {
+            const t = (document.getElementById('info-new-title') || {}).value || '', u = (document.getElementById('info-new-url') || {}).value || '';
+            if (!t.trim() || !/^https?:\/\//i.test(u.trim())) { showToast('Mets un titre et un lien qui commence par https://', 'error'); return; }
+            extraData.infoDocs = infoDocs().concat([{ id: 'd' + Date.now(), t: t.trim(), u: u.trim(), by: techNameOf(accountData) }]); saveExtra(); infoRerender(); showToast('Document ajouté pour toute l\'équipe.', 'success');
+        }
+        function infoDelDoc(id) { if (!confirm('Retirer ce document de la liste ?')) return; extraData.infoDocs = infoDocs().filter(d => d.id !== id); saveExtra(); infoRerender(); }
+        function infoToggle(k) { infoOpen = infoOpen === k ? '' : k; infoRerender(); }
+        function infoRerender() { const m = document.getElementById('info-modal-body'); if (m && !document.getElementById('info-modal').classList.contains('hidden')) renderInfos(m, false); const a = document.getElementById('ag-view-infos'); if (a && !a.classList.contains('hidden')) renderInfos(a, true); }
+        function infoPacFilter(v) { infoPacQ = v; const b = document.getElementById('info-pac-list'); if (b) b.innerHTML = infoPacRows(); }
+        function infoPacRows() {
+            const q = infoNorm(infoPacQ), rows = INFO_PAC.filter(([d]) => !q || infoNorm(d).includes(q));
+            return rows.length ? rows.map(([d, l]) => `<div class="flex justify-between px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800"><span class="text-sm text-white font-bold">${d}</span><b class="text-sm text-orange-400">${String(l.toFixed(2)).replace('.', ',')} L</b></div>`).join('') : '<p class="text-xs text-slate-400">Dimension absente de la liste : voir le tableau PAC complet.</p>';
+        }
+        function openInfos() { const m = document.getElementById('info-modal'); m.classList.remove('hidden'); renderInfos(document.getElementById('info-modal-body'), false); }
+        function closeInfos() { document.getElementById('info-modal').classList.add('hidden'); }
+        function renderInfos(box, agency) {
+            if (!box) return;
+            const sec = (k, title, body) => `<div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden"><button type="button" onclick="infoToggle('${k}')" class="w-full flex items-center justify-between gap-2 p-4 text-left"><span class="text-[15px] font-black text-white">${title}</span><span class="text-orange-400 font-black">${infoOpen === k ? '−' : '+'}</span></button>${infoOpen === k ? `<div class="px-4 pb-4 space-y-2 text-sm text-slate-200 leading-relaxed">${body}</div>` : ''}</div>`;
+            const li = a => `<ul class="space-y-1.5">${a.map(x => `<li class="flex gap-2"><span class="text-orange-400">•</span><span>${x}</span></li>`).join('')}</ul>`;
+            const src = id => `<a href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener" class="inline-block mt-1 text-xs font-black text-sky-400">📄 Voir le document complet ›</a>`;
+            const docBtn = (ic, t, u, del) => `<div class="flex items-center gap-2"><a href="${escapeHtml(u)}" target="_blank" rel="noopener" class="flex-1 min-w-0 flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-orange-500"><span class="text-xl">${ic}</span><span class="flex-1 min-w-0 text-sm font-bold text-white">${escapeHtml(t)}</span><span class="text-orange-400">›</span></a>${del || ''}</div>`;
+            const extra = infoDocs();
+            const docs = INFO_DRIVE_DOCS.map(d => docBtn(d.ic, d.t, `https://drive.google.com/file/d/${d.id}/view`)).join('')
+                + extra.map(d => docBtn('📎', d.t, d.u, agency ? `<button type="button" onclick="infoDelDoc('${escapeHtml(d.id)}')" class="px-3 py-3 rounded-xl bg-slate-800 text-slate-300 text-sm">✕</button>` : '')).join('')
+                + `<p class="text-[11px] text-slate-500">Les documents s'ouvrent dans Google Drive : il faut avoir accès au dossier partagé « Infos Utiles Poids Lourds ».</p>`
+                + (agency ? `<div class="mt-2 p-3 rounded-xl bg-slate-950 border border-dashed border-slate-700 space-y-2"><p class="text-xs font-black uppercase text-slate-400">Ajouter un document pour l'équipe</p><input id="info-new-title" placeholder="Titre (ex : Procédure dépannage autoroute)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><input id="info-new-url" placeholder="Lien (Google Drive, site…) https://…" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><button type="button" onclick="infoAddDoc()" class="px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-black">＋ Ajouter</button></div>` : '');
+            const press = li([
+                '<b>Gonfler à froid</b> : contrôler quand les pneus sont à température ambiante ou après plusieurs heures d\'arrêt.',
+                '<b>Ne jamais dégonfler un pneu chaud.</b>',
+                '<b>Essieu directeur en 385/65 R 22.5 et 385/55 R 22.5</b> : charge à l\'essieu = pression. Par exemple 7,5 t donne 7,5 bars, 8 t donne 8 bars et 9 t donne 9 bars.',
+                '385/65 R 22.5 164K : 9 bars pour un essieu de 10 t. Si l\'essieu fait 9 t, gonfler à 8 bars.',
+                'Jumelage : ajouter <b>0,5 bar si monte simple</b> (repère (2) du tableau).',
+                'Sans chambre : changer le <b>joint torique de valve</b> à chaque changement de pneu, vérifier la valve et mettre des <b>rallonges de valve</b> en jumelé.',
+                'Avec chambre : toujours monter une <b>chambre et un flap neufs</b> dans un pneu neuf.',
+                'Ces pressions sont des valeurs <b>standard</b>. La seule façon d\'avoir la bonne pression est de <b>peser chaque essieu chargé</b>.'
+            ]) + src('1zrnp8KEK5hsLj2qzaLl1ltg7-hzDxGGH');
+            const rec = li([
+                '<b>Quand ?</b> Il reste <b>2 à 4 mm</b> de sculpture.',
+                '<b>Toujours garder au moins 2 mm de gomme</b> entre le fond de sculpture et les nappes sommet, surtout si le pneu n\'a pas de témoin de recreusage.',
+                '<b>Profondeur courante : 3 mm</b>. Elle descend à 2 mm sur certains 17.5 et monte à 4 mm sur certains X Works / Laurent. La largeur va de <b>6 à 12 mm</b> et la lame est <b>R3 ou R4</b> selon le profil.',
+                '<b>Vérifier la profondeur de recreusage</b> sur le pneu avant de commencer, et suivre le schéma du fabricant pour chaque profil.',
+                '<b>Ne pas recreuser</b> si la bande de roulement est agressée (perforations, coupures, griffures, arrachements) : il y a un risque d\'oxydation des nappes et de mise à plat brutale.',
+                'Un recreusage trop profond abîme la carcasse, peut faire refuser le rechapage et ne doit <b>jamais</b> laisser apparaître les nappes.',
+                'Les gains annoncés sont <b>plus de longévité, plus d\'adhérence sur mouillé et moins de carburant</b>.'
+            ]) + src('1IEmrvUsQg6LIUPH5-8uyDwP4EmCKkCTc');
+            const mix = li([
+                '<b>Même essieu = même type</b> : même manufacturier, dimension, structure (radial ou diagonal), catégorie d\'utilisation (route, M+S…), indices de charge et de vitesse, et même n° d\'homologation (E2, E4…) pour les <b>neufs</b>.',
+                '<b>Neufs</b> : on ne mélange pas les marques du groupe Michelin entre elles (BFGoodrich, Orium, Riken, Tigar, Kormoran), car les homologations sont différentes.',
+                '<b>Rechapés</b> (depuis le 18/03/2019) : on peut mixer un rechapé avec un rechapé ou avec un neuf s\'ils ont le même manufacturier, la même dimension, la même structure, la même catégorie et les mêmes indices. Le n° d\'homologation n\'est plus exigé.',
+                '<b>Écart de profondeur de sculpture entre deux pneus d\'un même essieu : 5 mm maximum</b> (code de la route).',
+                'Michelin conseille de ne pas dépasser <b>10 mm d\'écart de diamètre</b> sur un même essieu. Un jumelé déséquilibré peut surcharger d\'environ 1,3 t le pneu le plus grand.'
+            ]) + src('1Y0LPKrv_V_BXldkgsGvOWAOULBOGZ1fh');
+            const pac = `<p class="text-xs text-slate-400">Quantité de produit PAC anti-crevaison à injecter selon la dimension.</p><input value="${escapeHtml(infoPacQ)}" oninput="infoPacFilter(this.value)" placeholder="Rechercher : 315/80, 385/65, 13R22.5…" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-bold"><div id="info-pac-list" class="grid ${agency ? 'grid-cols-3' : 'grid-cols-1'} gap-1.5 max-h-[340px] overflow-y-auto pr-1">${infoPacRows()}</div>` + src('1jgWTxsqob_jy-tKFW47tUHZG7CbR4Rk5');
+            const gar = li([
+                'Michelin fait un <b>avoir sur la valeur restante</b> d\'un pneu endommagé par <b>accident</b> (coupure, éclatement chantier…), jusqu\'à <b>mi-usure</b>.',
+                'Elle concerne surtout la gamme <b>chantier</b> : X Works (Z, D, HD, T, HL Z), XZY 3, X Force ZH, Remix et Laurent Retread, en 13 R 22.5, 315/80, 385/65 et 445/65 R 22.5.',
+                'Pour un pneu neuf Michelin, l\'avoir vaut <b>100 %</b> si le pneu est neuf et <b>56 %</b> s\'il est usé jusqu\'à 50 %, du prix BF remisé.',
+                'Sont exclus : les accidents de la route, le vandalisme, l\'incendie, les catastrophes naturelles et les carcasses encore rechapables.',
+                'Démarche : le client déclare le dommage sur <b>myportal.michelingroup.com</b>, choisit son revendeur et lui envoie le pneu. Le montage et le démontage restent à sa charge.',
+                '<span class="text-amber-300">⚠ Ce document décrit l\'offre 2024. Vérifie l\'édition en cours avant d\'en parler au client.</span>'
+            ]) + src('15eZmmCIls-PRIeUedD3ZCy25y90AHlwB');
+            box.innerHTML = `${agency ? '<p class="text-xs text-slate-400">Ce que voient les techniciens dans Accueil › Actions › Infos utiles. Tu peux ajouter des documents pour toute l\'équipe.</p>' : ''}
+                <div class="space-y-3 ${agency ? 'max-w-3xl' : ''}">${sec('docs', '📂 Documents', docs)}${sec('press', '🎈 Pressions de gonflage', press)}${sec('rec', '🔪 Recreusage', rec)}${sec('mix', '🔀 Mixabilité sur un même essieu', mix)}${sec('pac', '🧪 Litrage PAC anti-crevaison', pac)}${sec('gar', '🛡️ Garantie dommages Michelin', gar)}</div>`;
+        }
         // --- Historique des rapports d'un véhicule (accueil > Actions) ---
         function openVehicleHistory() {
             let m = document.getElementById('vh-modal'); if (m) m.remove();
@@ -1892,12 +1979,12 @@
         }
         function agShowTab(tab) { agTab = tab; agRenderTab(); }
         function agRenderTab() {
-            ['dashboard', 'planning', 'stats', 'rapports', 'annuaire', 'tarifs'].forEach(k => { const e = document.getElementById('ag-view-' + k); if (e) e.classList.toggle('hidden', k !== agTab); });
+            ['dashboard', 'planning', 'stats', 'rapports', 'annuaire', 'tarifs', 'infos'].forEach(k => { const e = document.getElementById('ag-view-' + k); if (e) e.classList.toggle('hidden', k !== agTab); });
             document.querySelectorAll('#ag-tabs button').forEach(b => {
                 const on = b.dataset.agtab === agTab;
                 b.className = 'px-4 py-2.5 rounded-xl text-sm font-black transition ' + (on ? 'bg-orange-500 text-white' : 'bg-slate-900 border border-slate-700 text-slate-300 hover:border-orange-500');
             });
-            if (agTab === 'dashboard') agRenderDashboard(); else if (agTab === 'stats') agRenderStats(); else if (agTab === 'rapports') agRenderReports(); else if (agTab === 'annuaire') agRenderDirectory(); else if (agTab === 'tarifs') agRenderTarifs();
+            if (agTab === 'dashboard') agRenderDashboard(); else if (agTab === 'stats') agRenderStats(); else if (agTab === 'rapports') agRenderReports(); else if (agTab === 'annuaire') agRenderDirectory(); else if (agTab === 'tarifs') agRenderTarifs(); else if (agTab === 'infos') renderInfos(document.getElementById('ag-view-infos'), true);
         }
         function agRenderStats() {
             const box = document.getElementById('ag-view-stats'); if (!box) return;
