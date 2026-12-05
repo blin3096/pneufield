@@ -546,11 +546,14 @@
                     <button type="button" onclick="clearSignaturePad()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-red-400 border border-slate-700">Effacer</button>
                 </div>
 
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/50 cursor-pointer"><input type="checkbox" id="rep-customer-absent" onchange="applyCustomerAbsent();scheduleDraftSave()" class="w-5 h-5 accent-amber-500"><span class="text-sm font-black text-amber-300">Client absent</span><span class="text-[11px] text-amber-200/70">— pas de signature possible</span></label>
+                <div id="sig-zone" class="space-y-3">
                 <input type="text" id="rep-signer-name" placeholder="Nom du signataire (ex: chauffeur ou chef de parc)" class="w-full bg-slate-950 border border-slate-700 focus:border-safety-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none">
 
                 <div class="relative bg-white rounded-xl border-2 border-slate-600 overflow-hidden h-44">
                     <canvas id="signature-pad" class="w-full h-full block"></canvas>
                     <span id="sig-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 font-bold text-sm">Signer ici avec le doigt</span>
+                </div>
                 </div>
             </div>
         </section>
@@ -1174,7 +1177,7 @@
         }
         function resetFormForNewOrder() {
             wheelsData = {}; techAxleInfo = {}; swapMode = false; swapFirst = null; photosData = [];
-            ['rep-plate','rep-default-dim','rep-km','rep-location','rep-notes','rep-start-time','rep-end-time','rep-depart-time','rep-return-time','rep-delays','rep-km-aller','rep-km-vehicle','rep-fleet-no','rep-po'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.querySelectorAll('.plan-chk').forEach(c=>c.checked=false);updateDelaysLabel();
+            ['rep-plate','rep-default-dim','rep-km','rep-location','rep-notes','rep-start-time','rep-end-time','rep-depart-time','rep-return-time','rep-delays','rep-km-aller','rep-km-vehicle','rep-fleet-no','rep-po'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.querySelectorAll('.plan-chk').forEach(c=>c.checked=false);updateDelaysLabel();const ca=document.getElementById('rep-customer-absent');if(ca){ca.checked=false;applyCustomerAbsent();}
             document.getElementById('rep-intervention-type').value='';
             document.getElementById('vehicle-todo-banner').classList.add('hidden');
             setNowDateTime(); setVehicleType('tracteur4x2',false); renderPhotoGallery(); scheduleDraftSave();
@@ -2892,7 +2895,7 @@
                 if (Array.isArray(draft.fields.ctrlChecks)) {
                     document.querySelectorAll('.ctrl-chk').forEach((el, i) => el.checked = !!draft.fields.ctrlChecks[i]);
                 }
-                updateDelaysLabel(); fillLastKm(true);
+                updateDelaysLabel(); fillLastKm(true); applyCustomerAbsent();
                 wheelsData = draft.wheelsData && typeof draft.wheelsData === 'object' ? draft.wheelsData : {};
                 techAxleInfo = draft.techAxleInfo && typeof draft.techAxleInfo === 'object' ? draft.techAxleInfo : {};
                 if (draft.currentVehicleType) currentVehicleType = draft.currentVehicleType;
@@ -4216,6 +4219,7 @@
             }
         }
 
+        function applyCustomerAbsent() { const on = !!(document.getElementById('rep-customer-absent') || {}).checked, z = document.getElementById('sig-zone'); if (z) { z.classList.toggle('opacity-30', on); z.classList.toggle('pointer-events-none', on); } if (currentStep === 4) renderReportPreview(); }
         function clearSignaturePad() {
             if (!sigCanvas || !sigCtx) return;
             sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
@@ -4336,6 +4340,7 @@
                 controls,
                 notes: document.getElementById('rep-notes').value.trim(),
                 signerName: document.getElementById('rep-signer-name').value.trim(),
+                customerAbsent: document.getElementById('rep-customer-absent').checked,
                 signatureDataUrl: signed ? sigCanvas.toDataURL('image/png') : null,
                 photos: photosData.slice(),
                 generatedAt: new Date().toISOString()
@@ -4450,9 +4455,9 @@
                 <div class="section-title">Signature</div>
                 <div class="info-grid" style="grid-template-columns:130px 1fr">
                     <span class="muted">Type</span><b>Client</b>
-                    <span class="muted">Signé par</span><b>${esc(r.signerName || '-')}</b>
+                    <span class="muted">Signé par</span><b>${r.customerAbsent ? '<span style="color:#b45309">Client absent</span>' : esc(r.signerName || '-')}</b>
                     <span class="muted">Date</span><b>${esc(r.endTime || r.dateStr || '-')}</b>
-                    <span class="muted">Signature</span><div>${r.signatureDataUrl ? `<img class="signature" src="${r.signatureDataUrl}" alt="Signature">` : '<span class="muted">Non signée</span>'}</div>
+                    <span class="muted">Signature</span><div>${r.customerAbsent ? '<b style="color:#b45309">Client absent — non signé</b>' : r.signatureDataUrl ? `<img class="signature" src="${r.signatureDataUrl}" alt="Signature">` : '<span class="muted">Non signée</span>'}</div>
                 </div>
                 <div class="section-title">Mention RGPD</div>
                 <div class="legal-box legal-small">Euromaster France (ci-après « Euromaster ») dont le siège social est situé 180 avenue de l’Europe 38330 Montbonnot Saint-Martin, met en œuvre en tant que responsable de traitement, un traitement de données à caractère personnel ayant pour finalité la réalisation d’un rapport de service à l’issue de la prise en charge du véhicule dans nos centres de services. Les coordonnées du délégué à la protection des données sont les suivantes : Euromaster France – DPO – 180 avenue de l’Europe 38330 Montbonnot Saint-Martin. Les informations recueillies nécessaire à l’exécution du contrat de prestation de service sont votre plaque d’immatriculation, votre nom et prénom et votre signature électronique. Les données sont utilisées par les services concernés de Euromaster et les prestataires éventuels en ayant besoin, dûment autorisés par Euromaster, y compris les sous-traitants liés par contrat à Euromaster. Les données concernées ne sont pas conservées au-delà de la durée nécessaire à la finalité pour lesquelles elles ont été recueillies, augmentée des durées de prescription légale. Vous disposez d’un droit d’accès à vos données, de rectification, d’effacement, d’opposition, d’un droit à la portabilité aux données vous concernant, d’un droit à la limitation du traitement, ainsi que du droit de définir des directives relatives au sort de vos données après votre mort. Ces droits peuvent être exercés en adressant soit un courrier à l’adresse suivante : Euromaster France – Servie Qualité – 180 avenue de l’Europe 38330 Montbonnot-Saint-Martin soit un email à l’adresse gen.fr.donneespersonnelles@euromaster.com. Afin que nous puissions traiter votre demande, celle-ci devra obligatoirement être accompagnée d’un justificatif d’identité. En cas de contestation, vous pouvez former une réclamation auprès de la CNIL dont les coordonnées figurent à l’adresse Internet https://www.cnil.fr.</div>
@@ -4565,6 +4570,7 @@
             document.getElementById('rep-location').value = '';
             document.getElementById('rep-notes').value = '';
             document.getElementById('rep-signer-name').value = '';
+            document.getElementById('rep-customer-absent').checked = false; applyCustomerAbsent();
             document.getElementById('vehicle-todo-banner').classList.add('hidden');
             document.querySelectorAll('.ctrl-chk').forEach(c => { c.checked = false; });
             renderPhotoGallery();
