@@ -627,7 +627,7 @@
             </div>
         </header>
         <div class="flex gap-5 p-6 items-start">
-            <aside class="w-72 shrink-0 space-y-4">
+            <aside class="w-64 shrink-0 space-y-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                     <h3 class="text-sm font-black uppercase text-white">Techniciens</h3>
                     <div id="ag-tech-list" class="space-y-1.5"></div>
@@ -641,14 +641,9 @@
             </aside>
             <main class="flex-1 min-w-0 space-y-4">
                 <div class="backup-banner hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3"></div>
-<div id="ag-tabs" class="flex gap-2"><button type="button" data-agtab="planning" onclick="agShowTab('planning')">📅 Planning</button><button type="button" data-agtab="stats" onclick="agShowTab('stats')">📊 Statistiques</button><button type="button" data-agtab="rapports" onclick="agShowTab('rapports')">📄 Rapports</button><button type="button" data-agtab="annuaire" onclick="agShowTab('annuaire')">📖 Annuaire</button><button type="button" data-agtab="tarifs" onclick="agShowTab('tarifs')">💶 Tarifs</button></div>
-                <div id="ag-view-planning" class="space-y-4">
-            <div class="grid grid-cols-4 gap-3">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[11px] text-slate-400">Techniciens</p><p id="ag-stat-techs" class="text-3xl font-black text-white">0</p></div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[11px] text-slate-400">Ordres cette semaine</p><p id="ag-stat-week" class="text-3xl font-black text-white">0</p></div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[11px] text-slate-400">Ordres aujourd'hui</p><p id="ag-stat-today" class="text-3xl font-black text-white">0</p></div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[11px] text-slate-400">Véhicules à prévoir</p><p id="ag-stat-todo" class="text-3xl font-black text-amber-400">0</p></div>
-                </div>
+<div id="ag-tabs" class="flex gap-2"><button type="button" data-agtab="dashboard" onclick="agShowTab('dashboard')">🏠 Tableau de bord</button><button type="button" data-agtab="planning" onclick="agShowTab('planning')">📅 Planning</button><button type="button" data-agtab="stats" onclick="agShowTab('stats')">📊 Statistiques</button><button type="button" data-agtab="rapports" onclick="agShowTab('rapports')">📄 Rapports</button><button type="button" data-agtab="annuaire" onclick="agShowTab('annuaire')">📖 Annuaire</button><button type="button" data-agtab="tarifs" onclick="agShowTab('tarifs')">💶 Tarifs</button></div>
+                <div id="ag-view-dashboard" class="space-y-4"></div>
+                <div id="ag-view-planning" class="hidden space-y-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                     <div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">Planning des techniciens</h3><div class="flex items-center gap-2"><button type="button" onclick="agShiftWeek(-1)" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold">‹</button><strong id="ag-week-label" class="text-sm text-white min-w-[220px] text-center"></strong><button type="button" onclick="agShiftWeek(1)" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold">›</button><button type="button" onclick="agThisWeek()" class="px-3 py-2 rounded-lg bg-slate-800 text-orange-400 text-xs font-black">Aujourd'hui</button></div></div>
                     <div id="ag-grid" class="overflow-x-auto"></div>
@@ -1721,7 +1716,7 @@
             if (ch) saveExtra();
         }
         function applyTariffGridOnce() { try { if (localStorage.getItem(TARIFF_GRID_FLAG)) return; loadEuroGrid(false); localStorage.setItem(TARIFF_GRID_FLAG, '1'); } catch (e) {} }
-        let agTab = 'planning', agTarifClient = '';
+        let agTab = 'dashboard', agTarifClient = '';
         function tariffsObj() {
             const t = (extraData.tariffs && typeof extraData.tariffs === 'object' && !Array.isArray(extraData.tariffs)) ? extraData.tariffs : (extraData.tariffs = {});
             if (!t.base || typeof t.base !== 'object') t.base = {};
@@ -1744,14 +1739,116 @@
             return null;
         }
         const eur = n => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
+
+        // --- TABLEAU DE BORD AGENCE ---
+        let agDashMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+        function agPeriodStart(p) {
+            const d = new Date();
+            if (p === '7' || p === '30') return new Date(Date.now() - Number(p) * 864e5).toISOString();
+            if (p === 'month') return new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+            if (p === 'prev') return new Date(d.getFullYear(), d.getMonth() - 1, 1).toISOString();
+            return '';
+        }
+        function agReportTechKey(r) {
+            if (r.techKey) return r.techKey;
+            const m = /^T-\d{4}-\d{2}-\d{2}-[A-Z0-9]*-(.+)$/.exec(r.id || ''); return m ? m[1] : '';
+        }
+        function agTechReports() { return reportsArchive.filter(r => r.kind === 'tech'); }
+        function agReportForOrder(e) {
+            if (!e.plate) return null;
+            const day = e.datetime.slice(0, 10), np = normPlate(e.plate);
+            return agTechReports().find(r => normPlate(r.plate) === np && dateKey(new Date(r.at)) >= day && (!e.techKey || !agReportTechKey(r) || agReportTechKey(r) === e.techKey)) || null;
+        }
+        function agOrderStatus(e) {
+            if (agReportForOrder(e)) return 'done';
+            return new Date(e.datetime) < new Date() ? 'late' : 'planned';
+        }
+        function agStatusIcon(s) { return s === 'done' ? '🟢' : s === 'late' ? '🔴' : '🟠'; }
+        function agStatusLabel(s) { return s === 'done' ? 'Réalisé' : s === 'late' ? 'En retard' : 'Prévu'; }
+        function agStatusCls(s) { return s === 'done' ? 'bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25' : s === 'late' ? 'bg-red-500/15 border border-red-500/50 hover:bg-red-500/25' : 'bg-orange-500/15 border border-orange-500/40 hover:bg-orange-500/25'; }
+        function agDismissed() { try { return JSON.parse(localStorage.getItem('pneufield_ag_dismissed') || '{}') || {}; } catch (e) { return {}; } }
+        function agDismiss(k) { const d = agDismissed(); d[k] = new Date().toISOString(); try { localStorage.setItem('pneufield_ag_dismissed', JSON.stringify(d)); } catch (e) {} agRenderDashboard(); }
+        function agShiftMonth(n) { agDashMonth = new Date(agDashMonth.getFullYear(), agDashMonth.getMonth() + n, 1); agRenderDashboard(); }
+        function agReportServices(st) {
+            const out = [];
+            (st && st.wheels || []).forEach(w => { (w.services || []).forEach(x => out.push(x)); if (w.removedTire) (w.removedTire.services || []).forEach(x => out.push(x)); if (w.mountedTire) (w.mountedTire.services || []).forEach(x => out.push(x)); });
+            return out;
+        }
+        function agPlanFromReport(id) {
+            const r = reportsArchive.find(x => x.id === id); if (!r) return;
+            const st = r.state || {};
+            agOpenOrder(null, { plate: r.plate, client: r.client, title: 'Travaux préconisés', notes: 'À prévoir : ' + (st.planned || []).join(', ') + (st.notes ? '\n' + st.notes : '') });
+        }
+        function agRenderDashboard() {
+            const box = document.getElementById('ag-view-dashboard'); if (!box) return;
+            const now = new Date(), today = dateKey(now), known = new Set(techDirectory.map(t => t.key));
+            const card = 'bg-slate-900 border border-slate-800 rounded-2xl p-4';
+            const kpi = (l, v, sub, cls) => `<div class="${card}"><p class="text-[11px] text-slate-400">${l}</p><p class="text-3xl font-black ${cls || 'text-white'}">${v}</p><p class="text-[11px] text-slate-500">${sub || '&nbsp;'}</p></div>`;
+            const todayEv = scheduleEvents.filter(e => e.datetime.slice(0, 10) === today).sort((a, b) => a.datetime.localeCompare(b.datetime));
+            const st = todayEv.map(agOrderStatus), nDone = st.filter(x => x === 'done').length, nLate = st.filter(x => x === 'late').length;
+            const wk = mondayOf(now).toISOString(), techR = agTechReports();
+            const repWeek = reportsArchive.filter(r => (r.at || '') >= wk).length;
+            const todos = fleetList.filter(v => (v.todo || '').trim()).length;
+            const d30 = dateKey(new Date(Date.now() - 30 * 864e5)), seen = fleetList.filter(v => v.atcSeen && v.atcSeen >= d30).length;
+            const pct = fleetList.length ? Math.round(seen / fleetList.length * 100) : 0;
+            // Aujourd'hui par technicien
+            const groups = techDirectory.map(t => ({ name: t.name, evs: todayEv.filter(e => e.techKey === t.key) }));
+            const un = todayEv.filter(e => !e.techKey || !known.has(e.techKey)); if (un.length) groups.push({ name: 'Non assigné', evs: un });
+            const evLine = e => { const s = agOrderStatus(e); return `<button type="button" onclick="agEditOrder('${e.id}')" class="w-full flex items-center gap-2 text-left rounded-lg ${agStatusCls(s)} px-2.5 py-1.5"><span class="text-xs font-black text-white w-11 shrink-0">${fmtTime(e.datetime)}</span><span class="flex-1 min-w-0"><b class="text-xs text-white">${escapeHtml(e.plate || '—')}</b> <span class="text-[11px] text-slate-400 truncate">${escapeHtml([e.client, e.title].filter(Boolean).join(' • '))}</span></span><span class="text-[10px] font-black shrink-0">${agStatusIcon(s)} ${agStatusLabel(s)}</span></button>`; };
+            const todayHtml = groups.length ? groups.map(g => `<div class="space-y-1"><div class="flex justify-between"><b class="text-sm text-white">${escapeHtml(g.name)}</b><span class="text-[11px] text-slate-400">${g.evs.length} ordre(s)</span></div>${g.evs.length ? g.evs.map(evLine).join('') : '<p class="text-[11px] text-slate-500 pl-1">Rien de prévu aujourd\'hui.</p>'}</div>`).join('') : '<p class="text-sm text-slate-500">Ajoute un technicien pour commencer.</p>';
+            // Derniers rapports
+            const last = [...reportsArchive].sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 8);
+            const lastHtml = last.length ? last.map(r => `<button type="button" onclick="agOpenReport('${escapeHtml(r.id)}')" class="w-full flex items-center gap-2 text-left p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-orange-500"><span>${r.kind === 'tech' ? '🔧' : '🚛'}</span><span class="flex-1 min-w-0"><b class="text-xs text-white">${escapeHtml(r.plate || '-')}</b> <span class="text-[11px] text-sky-300">${escapeHtml(r.client || '')}</span><span class="block text-[10px] text-slate-400 truncate">${escapeHtml(r.by || '')} • ${escapeHtml(new Date(r.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}</span></span>${r.state && r.state.customerAbsent ? '<span class="text-[9px] font-black text-amber-300">CLIENT ABSENT</span>' : ''}</button>`).join('') : '<p class="text-sm text-slate-500">Aucun rapport reçu pour l\'instant.</p>';
+            // À traiter
+            const dis = agDismissed(), lim = new Date(Date.now() - 14 * 864e5).toISOString(), alerts = [];
+            const btn = (l, js, cls) => `<button type="button" onclick="${js}" class="px-2 py-1 rounded-lg ${cls || 'bg-slate-800 text-slate-200'} text-[11px] font-black shrink-0">${l}</button>`;
+            const al = (ic, txt, sub, act, key) => alerts.push(`<div class="flex items-center gap-2 p-2 rounded-lg bg-slate-950 border border-slate-800"><span>${ic}</span><span class="flex-1 min-w-0"><span class="text-xs font-bold text-white">${txt}</span><span class="block text-[10px] text-slate-400 truncate">${sub}</span></span>${act}${key ? btn('✓', `agDismiss('${key}')`) : ''}</div>`);
+            scheduleEvents.filter(e => e.datetime >= lim.slice(0, 16) && agOrderStatus(e) === 'late' && !dis['late:' + e.id]).sort((a, b) => b.datetime.localeCompare(a.datetime)).forEach(e => al('🔴', `Ordre sans rapport : ${escapeHtml(e.plate || e.title || '')}`, `${escapeHtml(e.tech || 'Non assigné')} • prévu le ${escapeHtml(new Date(e.datetime).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}`, btn('Ouvrir', `agEditOrder('${e.id}')`), 'late:' + e.id));
+            scheduleEvents.filter(e => e.datetime.slice(0, 10) >= today && (!e.techKey || !known.has(e.techKey))).forEach(e => al('👤', `Ordre non assigné : ${escapeHtml(e.plate || e.title || '')}`, escapeHtml(new Date(e.datetime).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })), btn('Assigner', `agEditOrder('${e.id}')`, 'bg-orange-500 text-white'), ''));
+            const r60 = new Date(Date.now() - 60 * 864e5).toISOString();
+            techR.filter(r => (r.at || '') >= r60 && r.state && (r.state.planned || []).length && !dis['plan:' + r.id]).forEach(r => {
+                const np = normPlate(r.plate), ra = new Date(r.at), rLoc = dateKey(ra) + 'T' + String(ra.getHours()).padStart(2, '0') + ':' + String(ra.getMinutes()).padStart(2, '0'), ordered = scheduleEvents.some(e => normPlate(e.plate || '') === np && e.datetime.slice(0, 16) > rLoc);
+                if (!ordered) al('🔧', `À prévoir sur ${escapeHtml(r.plate)} : ${escapeHtml(r.state.planned.join(', '))}`, `${escapeHtml(r.client || '')} • rapport du ${escapeHtml(new Date(r.at).toLocaleDateString('fr-FR'))} (${escapeHtml(r.by || '')})`, btn('Créer l\'ordre', `agPlanFromReport('${escapeHtml(r.id)}')`, 'bg-orange-500 text-white'), 'plan:' + r.id);
+            });
+            const r30 = new Date(Date.now() - 30 * 864e5).toISOString();
+            techR.filter(r => (r.at || '') >= r30 && r.state && r.state.customerAbsent && !dis['abs:' + r.id]).forEach(r => al('🟡', `Client absent à la signature : ${escapeHtml(r.plate)}`, `${escapeHtml(r.client || '')} • ${escapeHtml(r.by || '')} • ${escapeHtml(new Date(r.at).toLocaleDateString('fr-FR'))}`, btn('Voir', `agOpenReport('${escapeHtml(r.id)}')`), 'abs:' + r.id));
+            const r7 = new Date(Date.now() - 7 * 864e5).toISOString();
+            techR.filter(r => (r.at || '') >= r7 && r.state && r.state.delays && !dis['delay:' + r.id]).forEach(r => al('⏰', `Retard annoncé : ${escapeHtml(r.plate)}`, `${escapeHtml(r.by || '')} • ${escapeHtml(r.state.delays)}`, btn('Voir', `agOpenReport('${escapeHtml(r.id)}')`), 'delay:' + r.id));
+            // Graphique du mois
+            const y = agDashMonth.getFullYear(), mo = agDashMonth.getMonth(), nDays = new Date(y, mo + 1, 0).getDate(), mKey = `${y}-${String(mo + 1).padStart(2, '0')}`;
+            const isCur = y === now.getFullYear() && mo === now.getMonth();
+            const perDay = [...Array(nDays)].map(() => ({ r: 0, o: 0 }));
+            const monthRep = techR.filter(r => dateKey(new Date(r.at)).slice(0, 7) === mKey);
+            monthRep.forEach(r => perDay[new Date(r.at).getDate() - 1].r++);
+            const monthEv = scheduleEvents.filter(e => e.datetime.slice(0, 7) === mKey); monthEv.forEach(e => perDay[Number(e.datetime.slice(8, 10)) - 1].o++);
+            const maxV = Math.max(1, ...perDay.map(d => Math.max(d.r, d.o)));
+            const prevKey = dateKey(new Date(y, mo - 1, 1)).slice(0, 7), prevN = techR.filter(r => dateKey(new Date(r.at)).slice(0, 7) === prevKey).length;
+            const diff = monthRep.length - prevN;
+            const bars = perDay.map((d, i) => { const dk = `${mKey}-${String(i + 1).padStart(2, '0')}`, wd = new Date(y, mo, i + 1).getDay(), we = wd === 0 || wd === 6; return `<div class="flex-1 flex flex-col items-center gap-1 min-w-0" title="${i + 1} : ${d.r} rapport(s), ${d.o} ordre(s)"><div class="w-full h-32 flex items-end justify-center gap-px">${d.o ? `<div class="w-1/2 rounded-t bg-slate-600" style="height:${d.o / maxV * 100}%"></div>` : ''}${d.r ? `<div class="w-1/2 rounded-t bg-orange-500" style="height:${d.r / maxV * 100}%"></div>` : ''}</div><span class="text-[9px] ${dk === today ? 'text-orange-400 font-black' : we ? 'text-slate-600' : 'text-slate-500'}">${i + 1}</span></div>`; }).join('');
+            const svc = {}; monthRep.forEach(r => agReportServices(r.state).forEach(x => { svc[x] = (svc[x] || 0) + 1; }));
+            const top = Object.entries(svc).sort((a, b) => b[1] - a[1]).slice(0, 8), maxS = Math.max(1, ...top.map(x => x[1]));
+            const byT = {}; monthRep.forEach(r => { const k = r.by || '—'; byT[k] = (byT[k] || 0) + 1; });
+            const monthLabel = agDashMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+            box.innerHTML = `<div class="grid grid-cols-4 gap-3">${kpi('Interventions aujourd\'hui', `${nDone} / ${todayEv.length}`, todayEv.length ? `réalisées${nLate ? ` • <span class="text-red-400 font-bold">${nLate} en retard</span>` : ''}` : 'aucun ordre aujourd\'hui', nLate ? 'text-red-400' : 'text-emerald-400')}${kpi('Rapports cette semaine', repWeek, 'depuis lundi')}${kpi('Véhicules à prévoir', todos, 'travaux préconisés', 'text-amber-400')}${kpi('Parc vu (30 j)', pct + ' %', `${seen} / ${fleetList.length} véhicules`, 'text-sky-400')}</div>
+            <div class="grid grid-cols-2 gap-4 items-start">
+                <div class="${card} space-y-3"><div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">Aujourd'hui</h3><span class="text-[11px] text-slate-400">${escapeHtml(now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></div>${todayHtml}</div>
+                <div class="${card} space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">À traiter <span class="text-amber-400">${alerts.length ? '(' + alerts.length + ')' : ''}</span></h3></div><div id="ag-dash-alerts" class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">${alerts.length ? alerts.join('') : '<p class="text-sm text-emerald-400 font-bold">✓ Rien à traiter.</p>'}</div></div>
+            </div>
+            <div class="${card} space-y-3"><div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">Activité du mois</h3><div class="flex items-center gap-2"><button type="button" onclick="agShiftMonth(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold">‹</button><strong id="ag-dash-month" class="text-sm text-white min-w-[140px] text-center capitalize">${escapeHtml(monthLabel)}</strong><button type="button" onclick="agShiftMonth(1)" ${isCur ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold disabled:opacity-30">›</button>${isCur ? '' : '<button type="button" onclick="agDashMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);agRenderDashboard()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-orange-400 text-xs font-black">Mois en cours</button>'}</div></div>
+                <div class="flex items-center gap-5 text-xs"><span class="text-white"><b id="ag-dash-month-count" class="text-2xl font-black">${monthRep.length}</b> intervention(s) réalisée(s)</span><span class="${diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-slate-400'} font-bold">${diff > 0 ? '▲ +' + diff : diff < 0 ? '▼ ' + diff : '='} vs mois précédent (${prevN})</span><span class="text-slate-400">${monthEv.length} ordre(s) planifié(s)</span><span class="ml-auto flex items-center gap-3 text-[11px] text-slate-400"><span class="flex items-center gap-1"><i class="w-3 h-3 rounded bg-slate-600 inline-block"></i>Ordres</span><span class="flex items-center gap-1"><i class="w-3 h-3 rounded bg-orange-500 inline-block"></i>Rapports</span></span></div>
+                <div class="flex gap-0.5 items-end">${bars}</div>
+                <div class="grid grid-cols-2 gap-4 pt-2 border-t border-slate-800"><div class="space-y-1.5"><h4 class="text-[11px] font-black uppercase text-slate-400">Top prestations du mois</h4>${top.length ? top.map(([w, n]) => `<div><div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtml(w)}</span><b class="text-white">${n}</b></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-0.5"><div class="h-full bg-orange-500" style="width:${Math.round(n / maxS * 100)}%"></div></div></div>`).join('') : '<p class="text-xs text-slate-500">Aucune prestation ce mois-ci.</p>'}</div><div class="space-y-1.5"><h4 class="text-[11px] font-black uppercase text-slate-400">Interventions par technicien</h4>${Object.keys(byT).length ? Object.entries(byT).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="flex justify-between text-xs p-1.5 rounded bg-slate-950"><span class="text-slate-200">${escapeHtml(k)}</span><b class="text-white">${n}</b></div>`).join('') : '<p class="text-xs text-slate-500">Aucune intervention ce mois-ci.</p>'}</div></div>
+            </div>
+            <div class="${card} space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black uppercase text-white">Derniers rapports reçus</h3><button type="button" onclick="agShowTab('rapports')" class="text-xs text-orange-400 font-black">Tout voir →</button></div><div class="grid grid-cols-2 gap-1.5">${lastHtml}</div></div>`;
+        }
         function agShowTab(tab) { agTab = tab; agRenderTab(); }
         function agRenderTab() {
-            ['planning', 'stats', 'rapports', 'annuaire', 'tarifs'].forEach(k => { const e = document.getElementById('ag-view-' + k); if (e) e.classList.toggle('hidden', k !== agTab); });
+            ['dashboard', 'planning', 'stats', 'rapports', 'annuaire', 'tarifs'].forEach(k => { const e = document.getElementById('ag-view-' + k); if (e) e.classList.toggle('hidden', k !== agTab); });
             document.querySelectorAll('#ag-tabs button').forEach(b => {
                 const on = b.dataset.agtab === agTab;
                 b.className = 'px-4 py-2.5 rounded-xl text-sm font-black transition ' + (on ? 'bg-orange-500 text-white' : 'bg-slate-900 border border-slate-700 text-slate-300 hover:border-orange-500');
             });
-            if (agTab === 'stats') agRenderStats(); else if (agTab === 'rapports') agRenderReports(); else if (agTab === 'annuaire') agRenderDirectory(); else if (agTab === 'tarifs') agRenderTarifs();
+            if (agTab === 'dashboard') agRenderDashboard(); else if (agTab === 'stats') agRenderStats(); else if (agTab === 'rapports') agRenderReports(); else if (agTab === 'annuaire') agRenderDirectory(); else if (agTab === 'tarifs') agRenderTarifs();
         }
         function agRenderStats() {
             const box = document.getElementById('ag-view-stats'); if (!box) return;
@@ -1977,7 +2074,7 @@
 
         // --- Archive des rapports (consultables par l'agence) ---
         const REPORTS_KEY = 'pneufield_reports_v1';
-        let reportsArchive = [], agRepFilter = { q: '', kind: '', client: '' };
+        let reportsArchive = [], agRepFilter = { q: '', kind: '', client: '', tech: '', period: '' };
         function loadReports() { try { const d = JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]'); reportsArchive = Array.isArray(d) ? d : []; } catch (e) { reportsArchive = []; } }
         function saveReports() {
             reportsArchive.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -1988,7 +2085,7 @@
         function archiveTechReport(silent) {
             const r = collectReportState(); r.photos = [];
             const day = new Date().toISOString().slice(0, 10), plate = r.plate.replace(/[^A-Z0-9]/g, '');
-            upsertReport({ id: `T-${day}-${plate}-${techKeyOf(accountData)}`, kind: 'tech', at: new Date().toISOString(), client: r.client, plate: r.plate, by: r.techFull, agency: r.agency, state: r });
+            upsertReport({ id: `T-${day}-${plate}-${techKeyOf(accountData)}`, techKey: techKeyOf(accountData), kind: 'tech', at: new Date().toISOString(), client: r.client, plate: r.plate, by: r.techFull, agency: r.agency, state: r });
             if (!silent) showToast('Rapport transmis à l\'agence (archivé). Pense à exporter le fichier d\'échange.', 'success');
         }
         function archiveAtcReport(kind, silent) {
@@ -2000,15 +2097,18 @@
             const box = document.getElementById('ag-view-rapports'); if (!box) return;
             const f = agRepFilter, q = f.q.trim().toLowerCase();
             const clients = [...new Set(reportsArchive.map(r => r.client).filter(Boolean))].sort();
-            const rows = reportsArchive.filter(r => (!f.kind || r.kind === f.kind) && (!f.client || r.client === f.client) && (!q || [r.client, r.plate, r.by, r.title].join(' ').toLowerCase().includes(q)));
+            const techs = [...new Set(reportsArchive.map(r => r.by).filter(Boolean))].sort(), pStart = agPeriodStart(f.period);
+            const rows = reportsArchive.filter(r => (!f.kind || r.kind === f.kind) && (!f.client || r.client === f.client) && (!f.tech || r.by === f.tech) && (!pStart || (r.at || '') >= pStart) && (f.period !== 'prev' || (r.at || '') < agPeriodStart('month')) && (!q || [r.client, r.plate, r.by, r.title].join(' ').toLowerCase().includes(q)));
             const inp = 'bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white';
             const typ = r => r.kind === 'tech' ? '<span class="text-orange-300 font-bold">🔧 Technicien</span>' : '<span class="text-sky-300 font-bold">🚛 ATC</span>';
             box.innerHTML = `<div class="flex flex-wrap gap-2 items-center"><input id="agrep-q" value="${escapeHtml(f.q)}" oninput="agRepFilter.q=this.value;agRepKeep()" placeholder="Rechercher immat, client, auteur…" class="${inp} flex-1 min-w-[200px]">
                 <select onchange="agRepFilter.kind=this.value;agRenderReports()" class="${inp}"><option value="">Tous les types</option><option value="tech" ${f.kind === 'tech' ? 'selected' : ''}>Techniciens</option><option value="atc" ${f.kind === 'atc' ? 'selected' : ''}>ATC</option></select>
-                <select onchange="agRepFilter.client=this.value;agRenderReports()" class="${inp}"><option value="">Tous les clients</option>${clients.map(c => `<option ${f.client === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
+                <select onchange="agRepFilter.client=this.value;agRenderReports()" class="${inp}"><option value="">Tous les clients</option>${clients.map(c => `<option ${f.client === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+                <select onchange="agRepFilter.tech=this.value;agRenderReports()" class="${inp}"><option value="">Tous les auteurs</option>${techs.map(c => `<option ${f.tech === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+                <select onchange="agRepFilter.period=this.value;agRenderReports()" class="${inp}">${[['', 'Toute période'], ['7', '7 derniers jours'], ['30', '30 derniers jours'], ['month', 'Mois en cours'], ['prev', 'Mois dernier']].map(([v, l]) => `<option value="${v}" ${f.period === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
                 <p class="text-xs text-slate-400">${rows.length} rapport(s). Les rapports arrivent ici depuis cet appareil ou via le fichier d'échange (importé depuis l'accueil).</p>
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden"><table class="w-full text-sm"><thead class="bg-slate-800 text-slate-300 text-[11px] uppercase"><tr><th class="text-left p-3">Date</th><th class="text-left p-3">Type</th><th class="text-left p-3">Client</th><th class="text-left p-3">Véhicule / contenu</th><th class="text-left p-3">Auteur</th><th class="p-3"></th></tr></thead><tbody>
-                ${rows.length ? rows.map(r => `<tr class="border-t border-slate-800 hover:bg-slate-800/50"><td class="p-3 text-slate-300 whitespace-nowrap">${escapeHtml(new Date(r.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}</td><td class="p-3">${typ(r)}${r.title ? `<br><span class="text-[11px] text-slate-400">${escapeHtml(r.title)}</span>` : ''}</td><td class="p-3 text-white font-bold">${escapeHtml(r.client || '-')}</td><td class="p-3 text-slate-200">${escapeHtml(r.plate || '-')}</td><td class="p-3 text-slate-300">${escapeHtml(r.by || '-')}</td><td class="p-3 text-right whitespace-nowrap"><button type="button" onclick="agOpenReport('${escapeHtml(r.id)}')" class="px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-black">Voir</button> <button type="button" onclick="agDeleteReport('${escapeHtml(r.id)}')" class="px-2 py-1.5 rounded-lg bg-slate-800 text-slate-400 text-xs" title="Supprimer">🗑</button></td></tr>`).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-500">Aucun rapport pour le moment. Les rapports sont archivés quand le technicien exporte son PDF ou clique sur « Transmettre à l\'agence ».</td></tr>'}</tbody></table></div>`;
+                ${rows.length ? rows.map(r => `<tr class="border-t border-slate-800 hover:bg-slate-800/50"><td class="p-3 text-slate-300 whitespace-nowrap">${escapeHtml(new Date(r.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}</td><td class="p-3">${typ(r)}${r.title ? `<br><span class="text-[11px] text-slate-400">${escapeHtml(r.title)}</span>` : ''}</td><td class="p-3 text-white font-bold">${escapeHtml(r.client || '-')}</td><td class="p-3 text-slate-200">${escapeHtml(r.plate || '-')}${r.state && r.state.customerAbsent ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">Client absent</span>' : ''}${r.state && (r.state.planned || []).length ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-black">À prévoir</span>' : ''}</td><td class="p-3 text-slate-300">${escapeHtml(r.by || '-')}</td><td class="p-3 text-right whitespace-nowrap"><button type="button" onclick="agOpenReport('${escapeHtml(r.id)}')" class="px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-black">Voir</button> <button type="button" onclick="agDeleteReport('${escapeHtml(r.id)}')" class="px-2 py-1.5 rounded-lg bg-slate-800 text-slate-400 text-xs" title="Supprimer">🗑</button></td></tr>`).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-500">Aucun rapport pour le moment. Les rapports sont archivés quand le technicien exporte son PDF ou clique sur « Transmettre à l\'agence ».</td></tr>'}</tbody></table></div>`;
         }
         function agRepKeep() { agRenderReports(); const i = document.getElementById('agrep-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
         function agOpenReport(id) {
@@ -2703,10 +2803,6 @@
             g('ag-tech-list').innerHTML=techDirectory.length?techDirectory.map(t=>`<div class="flex items-center gap-2 p-2 rounded-lg bg-slate-950 border border-slate-800"><input type="checkbox" ${agencyHidden.has(t.key)?'':'checked'} onchange="agToggleTech('${t.key}')" class="accent-orange-500"><span class="flex-1 min-w-0 truncate text-sm font-bold text-white">${escapeHtml(t.name)}</span><span class="text-[11px] text-orange-400 font-black">${weekEvents.filter(e=>e.techKey===t.key).length}</span><button type="button" onclick="agRemoveTech('${t.key}')" class="text-slate-500 hover:text-red-400 text-xs">✕</button></div>`).join(''):'<p class="text-xs text-slate-500">Aucun technicien. Ajoute-en un ci-dessous (ou ils apparaîtront après import).</p>';
             // Stats
             const todos=fleetList.filter(v=>(v.todo||'').trim());
-            g('ag-stat-techs').textContent=techDirectory.length;
-            g('ag-stat-week').textContent=weekEvents.length;
-            g('ag-stat-today').textContent=scheduleEvents.filter(e=>e.datetime.slice(0,10)===today).length;
-            g('ag-stat-todo').textContent=todos.length;
             g('ag-todo-count').textContent=todos.length?`(${todos.length})`:'';
             // Véhicules à prévoir
             g('ag-todo-list').innerHTML=todos.length?[...todos].sort((a,b)=>vehicleClient(a).localeCompare(vehicleClient(b))).map(v=>`<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><div class="flex justify-between gap-2"><strong class="text-sm text-white">${escapeHtml(v.plate)}</strong><span class="text-[10px] text-sky-400 font-bold truncate">${escapeHtml(vehicleClient(v))}</span></div><p class="text-xs text-amber-300 mt-0.5">${escapeHtml(v.todo)}</p><button type="button" onclick="agOrderForVehicle(decodeURIComponent('${encodeURIComponent(v.plate)}'))" class="mt-1.5 text-[11px] font-black text-orange-400 underline">Créer l'ordre ›</button></div>`).join(''):'<p class="text-xs text-slate-500">Aucun véhicule à prévoir.</p>';
@@ -2719,7 +2815,7 @@
             const head=`<tr><th class="w-44 text-left text-[11px] uppercase text-slate-400 p-2 border border-slate-800 bg-slate-950">Technicien</th>${days.map((d,i)=>`<th class="text-[11px] uppercase p-2 border border-slate-800 ${keys[i]===today?'bg-orange-500/10 text-orange-400':'bg-slate-950 text-slate-400'}">${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})}</th>`).join('')}</tr>`;
             const body=rows.map(r=>`<tr><td class="align-top p-2 border border-slate-800 bg-slate-950 text-sm font-black text-white">${escapeHtml(r.name)}</td>${keys.map(k=>{
                 const evs=weekEvents.filter(e=>e.datetime.slice(0,10)===k&&r.evs(e)).sort((a,b)=>a.datetime.localeCompare(b.datetime));
-                return `<td class="group align-top p-1.5 border border-slate-800 h-28 ${k===today?'bg-orange-500/5':''}">${evs.map(e=>`<button type="button" onclick="agEditOrder('${e.id}')" class="w-full text-left rounded-lg bg-orange-500/15 border border-orange-500/40 hover:bg-orange-500/25 px-2 py-1 mb-1"><span class="text-[11px] font-black text-orange-300">${fmtTime(e.datetime)}</span> <span class="text-xs font-bold text-white">${escapeHtml(e.plate||'—')}</span><span class="block text-[10px] text-slate-400 truncate">${escapeHtml((e.client?e.client+' • ':'')+(e.title||''))}</span></button>`).join('')}${r.add?`<button type="button" onclick="agNewOrder('${r.key}','${k}')" class="opacity-0 group-hover:opacity-100 w-full text-center text-slate-500 hover:text-orange-400 text-sm">＋</button>`:''}</td>`;}).join('')}</tr>`).join('');
+                return `<td class="group align-top p-1.5 border border-slate-800 h-28 ${k===today?'bg-orange-500/5':''}">${evs.map(e=>`<button type="button" onclick="agEditOrder('${e.id}')" class="w-full text-left rounded-lg ${agStatusCls(agOrderStatus(e))} px-2 py-1 mb-1"><span class="text-[11px] font-black text-orange-300">${agStatusIcon(agOrderStatus(e))} ${fmtTime(e.datetime)}</span> <span class="text-xs font-bold text-white">${escapeHtml(e.plate||'—')}</span><span class="block text-[10px] text-slate-400 truncate">${escapeHtml((e.client?e.client+' • ':'')+(e.title||''))}</span></button>`).join('')}${r.add?`<button type="button" onclick="agNewOrder('${r.key}','${k}')" class="opacity-0 group-hover:opacity-100 w-full text-center text-slate-500 hover:text-orange-400 text-sm">＋</button>`:''}</td>`;}).join('')}</tr>`).join('');
             g('ag-grid').innerHTML=rows.length?`<table class="w-full border-collapse table-fixed"><thead>${head}</thead><tbody>${body}</tbody></table>`:'<p class="text-sm text-slate-400 py-6 text-center">Ajoute un technicien pour afficher son planning.</p>';
         }
         function agFillTechSelect(selected){
