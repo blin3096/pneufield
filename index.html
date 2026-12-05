@@ -1181,7 +1181,6 @@
         }
         // --- Menu Actions du technicien (liste numérotée) ---
         const TECH_ACTIONS = [
-            { n: '0', label: 'Annoncer un retard au client', run: () => techAnnounceDelay(), done: () => { const v = document.getElementById('rep-delays').value; return v ? v.split(' ; ').length + '×' : ''; } },
             { n: '3a', label: 'Ajouter pneu déposé / démonté', run: () => openTireWizard('removed', false) },
             { n: '3b', label: 'Ajouter pneu posé / monté', run: () => openTireWizard('mounted', false) },
             { n: '6a', label: 'Modifier pneu déposé / démonté', run: () => openTireWizard('removed', true) },
@@ -1199,7 +1198,7 @@
             box.innerHTML = TECH_ACTIONS.map((a, i) => {
                 if (!!a.home === inOrder) return '';
                 const d = a.done ? a.done() : '';
-                const num = /^[0-9]/.test(a.n) ? `<b class="font-black">${a.n}</b> - ` : (a.n === '📅' ? '📅 ' : '');
+                const num = a.home && /^[0-9]/.test(a.n) ? `<b class="font-black">${a.n}</b> - ` : (a.n === '📅' ? '📅 ' : '');
                 return `<button type="button" onclick="runTechAction(${i})" class="w-full flex items-center gap-3 py-3.5 px-1 text-left hover:bg-slate-800/60 rounded-lg transition">${a.plain ? arrow : chev}<span class="flex-1 min-w-0 text-[15px] text-white truncate">${num}${escapeHtml(a.label)}</span>${d ? `<span class="shrink-0 text-[11px] font-black text-emerald-400">✓ ${escapeHtml(String(d).split(' ').pop())}</span>` : ''}</button>`;
             }).join('');
         }
@@ -3743,7 +3742,7 @@
                 const first = twPositions().find(o => wheelsData[o.key] && wheelsData[o.key][kind === 'removed' ? 'removedTire' : 'mountedTire']);
                 if (first) twLoadPos(first.key);
             }
-            document.getElementById('tw-title').textContent = (edit ? (kind === 'removed' ? '6a - Modifier pneu déposé / démonté' : '6b - Modifier pneu posé / monté') : (kind === 'removed' ? '3a - Ajouter pneu déposé / démonté' : '3b - Ajouter pneu posé / monté'));
+            document.getElementById('tw-title').textContent = (edit ? (kind === 'removed' ? 'Modifier pneu déposé / démonté' : 'Modifier pneu posé / monté') : (kind === 'removed' ? 'Ajouter pneu déposé / démonté' : 'Ajouter pneu posé / monté'));
             document.getElementById('tire-wizard').classList.remove('hidden');
             renderTireWizard();
         }
